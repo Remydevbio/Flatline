@@ -64,3 +64,5 @@ npm run build && CHROME=<path to Chrome> npm run test:browser   # plays the buil
 - The clothes are simulated while you ride (`src/sim/cloth.js`). Solving whole yarns at once follows the cloth solver of [symplect3d](https://github.com/tuzuminami/symplect3d) by tuzumi minami (MIT License); the code here is written new for tubes of cloth on a moving body.
 - Font: [Saira](https://fontsource.org/fonts/saira) (SIL Open Font License).
 - [three.js](https://threejs.org/) (MIT).
+
+The build writes the licences of three.js and the font to `licenses.md` beside the game.
