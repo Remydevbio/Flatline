@@ -2,6 +2,8 @@
 
 BMX flatland for the browser: one rider, one bike, a seaside plaza at sunset. Built with three.js.
 
+**Play it: https://remydevbio.github.io/Flatline/**
+
 You control the body, not the trick. The left stick is your weight, the right stick swings the bars and the frame, the triggers are your feet, and the four face buttons move you to the next position. 14 one-wheel positions connect through 85 moves, so you build your own line.
 
 - **Session**: ride as you like, no clock.
@@ -17,6 +19,8 @@ npm run dev:phone    # the same over HTTPS on the local network, to try it on a 
 npm run build        # static site in dist/
 npm run preview      # serves dist/ on http://localhost:5288
 ```
+
+Every push to `main` is tested, built and put on GitHub Pages (`.github/workflows/pages.yml`).
 
 `dev:phone` uses a self-signed certificate, so the phone shows a warning once. Browsers only offer WebGPU on secure pages. Without WebGPU the game uses WebGL 2.
 
