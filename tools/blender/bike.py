@@ -56,7 +56,7 @@ f.grid(rows, 'seat', lambda i, j: (i / NS * 2.6, j / 40 * 1.6)); f.cap(rows[0], 
 for j in (6, 14):  # piping follows the skin
     tube(f, [np.array(r[j]) + V(0, .0002, 0) for r in rows[6:-5]], .0008, 'stitch', 6)
 lathe(f, [(-.004, .0127), (.0, .016), (.02, .017), (.027, .0155)], post, ST, 'black', 32); block(f, seatC + V(0, -.004, .0), X, V(0, 1, 0), V(0, 0, 1), (.04, .012, .05), 'plastic', .004, 3)
-for a, s in ((66, 1), (-66, -1)): text_on_tube(f, 'TIDELINE', BB + (dt0 - BB) * .2, BB + (dt0 - BB) * .86, DR, a, .034, 'decal', FONT, mirror=s > 0)
+for a, s in ((66, 1), (-66, -1)): text_on_tube(f, 'FLATLINE', BB + (dt0 - BB) * .2, BB + (dt0 - BB) * .86, DR, a, .034, 'decal', FONT, mirror=s > 0)
 lathe(f, [(0, .0001), (0, .0115), (.0012, .0125), (.0022, .0118), (.0024, .0001)], st(.388, HR - .0006), SF, 'anod', 36)
 ob_frame = f.build()
 

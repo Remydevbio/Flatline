@@ -1,10 +1,10 @@
 {
-  "name": "flatland-session",
+  "name": "flatline",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "author": "remydevbio",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "scripts": {
     "dev": "vite",
     "dev:phone": "vite --host --mode phone",

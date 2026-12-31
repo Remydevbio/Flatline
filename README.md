@@ -1,4 +1,4 @@
-# Tideline
+# Flatline
 
 BMX flatland for the browser: one rider, one bike, a seaside plaza at sunset. Built with three.js.
 
@@ -66,3 +66,7 @@ npm run build && CHROME=<path to Chrome> npm run test:browser   # plays the buil
 - [three.js](https://threejs.org/) (MIT).
 
 The build writes the licences of three.js and the font to `licenses.md` beside the game.
+
+## Licence
+
+[MIT](LICENSE), for the code and for the models, pictures and sounds made for this game. Work by others keeps its own licence, see Credits.

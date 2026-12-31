@@ -39,9 +39,9 @@ su = noise(s, 3, 7) * .6 + noise(s, 7, 8) * .6 + noise(s, 30, 9) * .8; cloth('su
 # print: left half chest, right half back. White is ink one, red channel ink two; alpha the shape
 P = Image.new('RGBA', (2048, 1024), (0, 0, 0, 0)); d = ImageDraw.Draw(P); F = lambda z: ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', z); ink, sun = (24, 58, 66, 255), (200, 84, 34, 255)
 def wave(cx, cy, w, amp, th, col, ph=0): pts = [(cx - w / 2 + i * w / 160, cy + amp * np.sin(i / 160 * 6 * np.pi + ph)) for i in range(161)]; d.line(pts, fill=col, width=th, joint='curve')
-d.text((560, 330), 'TIDELINE', font=F(44), fill=ink, anchor='mm'); [wave(560, 372 + i * 16, 190, 5, 6, ink, i * .7) for i in range(2)]
+d.text((560, 330), 'FLATLINE', font=F(44), fill=ink, anchor='mm'); [wave(560, 372 + i * 16, 190, 5, 6, ink, i * .7) for i in range(2)]
 cx, cy, R = 1536, 430, 235; d.ellipse([cx - R, cy - R, cx + R, cy + R], fill=sun)
 for i in range(6): t = cy + 10 + i * 40; d.rectangle([cx - R - 4, t, cx + R + 4, t + 7 + i * 4.5], fill=(0, 0, 0, 0))
 for i in range(3): wave(cx, cy + 120 + i * 44, 2 * (R ** 2 - (120 + i * 44) ** 2) ** .5 if (120 + i * 44) < R else 60, 12, 14, ink, i)
-d.text((cx, cy + 330), 'TIDELINE', font=F(116), fill=ink, anchor='mm'); d.text((cx, cy + 415), 'FLATLAND  SESSION', font=F(42), fill=ink, anchor='mm')
+d.text((cx, cy + 330), 'FLATLINE', font=F(116), fill=ink, anchor='mm'); d.text((cx, cy + 415), 'FLATLAND  SESSION', font=F(42), fill=ink, anchor='mm')
 g = np.asarray(P, float) / 255; wear = np.clip(1.02 + noise(2048, 4, 11)[:1024] * .22 + noise(2048, 90, 12)[:1024] * .22, .72, 1); g[..., 3] *= wear; save(Image.fromarray(to8(g)), 'print', 90); print({f: os.path.getsize(os.path.join(OUT, f)) // 1024 for f in sorted(os.listdir(OUT))})
