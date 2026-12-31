@@ -74,18 +74,36 @@ def shoe(s):
 shoes = [shoe(1), shoe(-1)]
 
 # ---------------------------------------------------------------- cap
-c = Part('cap'); C0 = V(0, 1.541, .0315); AX, AZ, AY = .0855, .1055, .104; rimy = lambda phi: .008 + .012 * math.cos(phi)  # phi 0 is the front
+# It is built on the head itself: how far skin and hair reach at every angle, a little air, then a dome.
+def headsize(n):  # loose strands that hang far down belong to the tail and do not count
+    o = bpy.data.objects[n].evaluated_get(bpy.context.evaluated_depsgraph_get()); m = o.to_mesh(); q = [o.matrix_world @ v.co for v in m.vertices]; up = list(range(len(q)))
+    def root(i):
+        while up[i] != i: up[i] = up[up[i]]; i = up[i]
+        return i
+    for e in m.edges: up[root(e.vertices[0])] = root(e.vertices[1])
+    lo, fr = {}, {}
+    for i, v in enumerate(q): k = root(i); lo[k] = min(lo.get(k, 9), v.z); fr[k] = min(fr.get(k, 9), v.y)
+    t = BVHTree.FromPolygons(q, [tuple(f.vertices) for f in m.polygons if q[f.vertices[0]].z > 1.4 and not (lo[root(f.vertices[0])] < 1.40 and fr[root(f.vertices[0])] > .02)]); o.to_mesh_clear(); return t
+CZ, TOP = .048, 1.641; HEADT = [headsize('body'), headsize('hair')]
+rimh = lambda phi: 1.541 + .014 * max(0, math.cos(phi)) ** 1.5 - .018 * max(0, -math.cos(phi)) ** 1.5  # high on the forehead, just above the ears, low at the back; phi 0 is the front
+def reach(phi, y):
+    d = Vector((math.sin(phi), -math.cos(phi), 0)); o = Vector((0, -CZ, y)) + d * .3; h = [t.ray_cast(o, -d, .3) for t in HEADT]; return max([.3 - q[3] for q in h if q[0] is not None] + [0])
+ring = np.array([max(max(reach(k * f, rimh(f) + z) for k in (1, -1)) for z in np.linspace(.002, .03, 6)) for f in np.radians(np.arange(360))]); ring = np.median([np.roll(ring, k) for k in range(-17, 18)], 0); wide = np.exp(-(np.arange(-30, 31) / 11.) ** 2); ring = np.convolve(np.r_[ring[-30:], ring, ring[:30]], wide / wide.sum(), 'valid') + .0032
+size = lambda phi: float(np.interp(math.degrees(phi) % 360, np.arange(361), np.r_[ring, ring[:1]])); high = lambda phi, th: (TOP - rimh(phi)) * max(0, math.sin(th)) ** .95; upto = lambda phi, h: math.asin(min(1, (h / (TOP - rimh(phi))) ** (1 / .95)))
+print('CAP front %.1f side %.1f back %.1f mm, rim %.3f %.3f %.3f' % (*(size(f) * 1000 for f in (0, math.pi / 2, math.pi)), rimh(0), rimh(math.pi / 2), rimh(math.pi)))
+c = Part('cap'); C0 = V(0, 1.541, CZ)
 def crown(phi, th, lift=0.):
-    ct, sy = max(0, math.cos(th)) ** .74, math.sin(th) ** .92; seamd = abs((math.degrees(phi) + 30) % 60 - 30); groove = -.0009 * math.exp(-(seamd / 1.3) ** 2) * (1 if th < 1.5 else 0); puff = .0022 * math.sin(math.radians(seamd * 3)) * math.sin(th * 2)
-    dent = .0016 * math.sin(phi * 3 + 1.2) * math.sin(th * 3) + .0011 * math.sin(phi * 7 + th * 6); r = 1 + (groove + puff + dent + lift) / .09; base = rimy(phi) * (1 - math.sin(th)); return C0 + V(AX * ct * math.sin(phi) * r, base + AY * sy * r, AZ * ct * math.cos(phi) * r)
-NP, NT = 120, 26; gap = lambda phi, th: (abs(((math.degrees(phi) - 180 + 180) % 360) - 180) / 31) ** 2 + (max(0, math.sin(th) * AY - .012) / .044) ** 2 < 1
+    seamd = abs((math.degrees(phi) + 30) % 60 - 30); groove = -.0008 * math.exp(-(seamd / 1.3) ** 2) * (1 if th < 1.5 else 0); puff = .0016 * math.sin(math.radians(seamd * 3)) * math.sin(th * 2); dent = .0013 * math.sin(phi * 3 + 1.2) * math.sin(th * 3) + .0009 * math.sin(phi * 7 + th * 6) * math.sin(th * 2)
+    more = groove + puff + dent + lift; r = size(phi) * max(0, math.cos(th)) ** (.80 - .10 * max(0, math.cos(phi))) + more * max(.15, math.cos(th)); return V(r * math.sin(phi), rimh(phi) + high(phi, th) + more * math.sin(th), CZ + r * math.cos(phi))
+room = min((math.hypot(q[0], q[2] - CZ) - reach(f, q[1]), round(math.degrees(f)), round(float(q[1]), 3)) for f in np.radians(np.arange(-150, 151, 10)) for q in (crown(f, t) for t in np.linspace(.02, 1.3, 20))); print('CAP least room over head and hair %.1f mm at %d degrees, height %.3f' % (room[0] * 1000, *room[1:]))
+NP, NT = 120, 26; gap = lambda phi, th: (abs((math.degrees(phi) % 360) - 180) / 33) ** 2 + (max(0, high(phi, th) - .013) / .046) ** 2 < 1
 ths = np.linspace(0, math.pi / 2 - .02, NT); pts = [[crown(TAU * j / NP, t) for j in range(NP)] for t in ths]; vs = [q for r in pts for q in r]; fs, uv = [], []
 for i in range(NT - 1):
     for j in range(NP):
         if gap(TAU * (j + .5) / NP, (ths[i] + ths[i + 1]) / 2): continue
         j2 = (j + 1) % NP; fs.append([i * NP + j, i * NP + j2, (i + 1) * NP + j2, (i + 1) * NP + j]); uv.append([(j / NP * 5.6, ths[i] * .95), ((j + 1) / NP * 5.6, ths[i] * .95), ((j + 1) / NP * 5.6, ths[i + 1] * .95), (j / NP * 5.6, ths[i + 1] * .95)])
 c.add(vs, fs, 'cap', uv); c.add([C0 + (q - C0) * .975 for q in vs], [f[::-1] for f in fs], 'lining'); c.cap(pts[-1], 'cap')
-arch = [crown(math.pi + math.radians(31.5 * math.cos(a)), math.asin(min(1, (.012 + .0445 * math.sin(a)) / AY))) for a in np.linspace(0, math.pi, 40)]; tube(c, arch, .0021, 'cap', 8); band = [[crown(math.pi + math.radians(a), t, .0012 if k in (1, 2) else 0) for a in np.linspace(-33, 33, 30)] for k, t in enumerate((.0, .012, .118, .13))]
+arch = [crown(math.pi + math.radians(33.5 * math.cos(a)), upto(math.pi, .013 + .0465 * math.sin(a))) for a in np.linspace(0, math.pi, 40)]; tube(c, arch, .0021, 'cap', 8); band = [[crown(math.pi + math.radians(a), t, .0012 if k in (1, 2) else 0) for a in np.linspace(-35, 35, 30)] for k, t in enumerate((.0, .012, .118, .13))]
 for r1, r2 in zip(band, band[1:]): c.add(r1 + r2, [[i, i + 1, i + 31, i + 30] for i in range(29)], 'cap')
 tube(c, [crown(TAU * j / NP, 0) for j in range(-41, 42)], .0016, 'cap', 8)
 for k in range(6):
@@ -93,9 +111,9 @@ for k in range(6):
     for d in (-1.9, 1.9): tube(c, [crown(ph + math.radians(d / max(.12, math.cos(t))), t, .0003) for t in np.linspace(.02 if abs(k - 2.5) > 1 else .62, 1.42, 30)], .00045, 'capline', 5, caps=False)
     ph = math.radians(60 * k); q = crown(ph, 1.02, .0002)
     if k != 3: lathe(c, [(0, .0012), (.0009, .0019), (.0003, .0032)], q, unit(q - C0), 'capline', 14)
-lathe(c, [(-.001, .0068), (.0015, .0068), (.0032, .0048), (.0038, .0001)], C0 + V(0, AY, 0), V(0, 1, 0), 'cap', 24)
-def brim(a, r, under=0):  # a: -1..1 across, r: 0..1 outward
-    ph = a * math.radians(64); q = crown(ph, 0); ln = .070 * max(0, math.cos(a * math.pi / 2)) ** .55; d = unit(V(math.sin(ph) * .42, 0, math.cos(ph) + .25)); e = q + d * ln * r; e[1] += -.010 * r * r - .30 * (e[0] ** 2 / .085) * (.35 + .65 * r) + .30 * (q[0] ** 2 / .085) * .35 * (1 - r) * 0 + .001 - under * .0032 * (1 - .6 * r ** 8); return e
+lathe(c, [(-.001, .0068), (.0015, .0068), (.0032, .0048), (.0038, .0001)], V(0, TOP, CZ), V(0, 1, 0), 'cap', 24)
+def brim(a, r, under=0):  # a: -1..1 across, r: 0..1 outward. It starts on the rim, bends down to the sides and runs out to nothing at the temples
+    ph = a * math.radians(62); q = crown(ph, 0); k = max(0, 1 - abs(a) ** 2.4) ** .62; e = q + unit(V(math.sin(ph) * .30, 0, 1)) * .069 * k * r; e[1] -= k * (.0085 * r + .0045 * r * r + r * 1.7 * e[0] ** 2) + under * .0030 * k ** .5 * (1 - .5 * r ** 8) - .0006; return e
 NB, NR = 60, 14; topb = [[brim(-1 + 2 * i / NB, r / NR) for i in range(NB + 1)] for r in range(NR + 1)]; botb = [[brim(-1 + 2 * i / NB, r / NR, 1) for i in range(NB + 1)] for r in range(NR + 1)]; fl = lambda g: [q for r in g for q in r]; m = NB + 1
 c.add(fl(topb), [[r * m + i, r * m + i + 1, (r + 1) * m + i + 1, (r + 1) * m + i] for r in range(NR) for i in range(NB)], 'cap'); c.add(fl(botb), [[r * m + i, (r + 1) * m + i, (r + 1) * m + i + 1, r * m + i + 1] for r in range(NR) for i in range(NB)], 'cap'); tube(c, [(a + b) / 2 for a, b in zip(topb[-1], botb[-1])], .0019, 'cap', 8)
 for r in (.18, .34, .5, .66, .82, .94): tube(c, [brim(a, r) + V(0, .0002, 0) for a in np.linspace(-.96, .96, 50)], .0004, 'capline', 5, caps=False)

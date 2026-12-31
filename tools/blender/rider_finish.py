@@ -161,11 +161,8 @@ for v in bm.verts:
     if tail: tailv |= {x.index for x in comp}
 tl = bm.verts.layers.float.new('tail')
 for v in bm.verts: v[tl] = 1. if v.index in tailv else 0.
-inside = lambda c: ((c.x / .0835) ** 2 + ((c.y + .0315) / .1035) ** 2 < 1) and c.z > 1.566 + .010 * (-c.y / .1) and c.y < .045
+inside = lambda c: c.z > 1.578 and c.y < -.02  # the cap fits over the hair; only what nobody can see goes
 bmesh.ops.delete(bm, geom=[f for f in bm.faces if all(inside(v.co) and v[tl] < .5 for v in f.verts)], context='FACES'); bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
-capw = [((v.co.x / .0835) ** 2 + ((v.co.y + .0315) / .1035) ** 2, v) for v in bm.verts if v[tl] < .5 and v.co.z > 1.545]
-for r, v in capw:
-    if r > .90: k = math.sqrt(.90 / r); v.co.x *= k; v.co.y = (v.co.y + .0315) * k - .0315
 tailflag = np.array([v[tl] for v in bm.verts]); bm.to_mesh(hair.data); bm.free(); only(hair, 'hair'); only(brows, 'brow'); only(lashes, 'lash'); only(eyes, 'eye')
 
 # ---------------------------------------------------------------- weights for every piece
