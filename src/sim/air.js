@@ -1,0 +1,2 @@
+/** Air over the plaza in m/s: a steady breeze from the sea with slow and quick gusts. Hair and clothes feel the same one. */
+export const breeze = (t, out = [0, 0, 0]) => { const g = 1.1 + 0.55 * Math.sin(t * 0.61) + 0.4 * Math.sin(t * 1.73 + 1.1) + 0.3 * Math.sin(t * 4.1 + 0.4), s = 0.35 * Math.sin(t * 0.43 + 2) + 0.25 * Math.sin(t * 2.9); out[0] = 0.75 * g + s; out[1] = 0.12 * Math.sin(t * 1.31); out[2] = 0.45 * g - s; return out; };

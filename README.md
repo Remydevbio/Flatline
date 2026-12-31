@@ -1,0 +1,61 @@
+# Tideline
+
+BMX flatland for the browser: one rider, one bike, a seaside plaza at sunset. Built with three.js.
+
+You control the body, not the trick. The left stick is your weight, the right stick swings the bars and the frame, the triggers are your feet, and the four face buttons move you to the next position. 14 one-wheel positions connect through 85 moves, so you build your own line.
+
+- **Session**: ride as you like, no clock.
+- **Contest**: 100 seconds, three judges, seven made-up rivals.
+- **School**: 16 short lessons, from rolling to a full line.
+
+## Start
+
+```sh
+npm install
+npm run dev          # http://localhost:5287
+npm run dev:phone    # the same over HTTPS on the local network, to try it on a phone
+npm run build        # static site in dist/
+npm run preview      # serves dist/ on http://localhost:5288
+```
+
+`dev:phone` uses a self-signed certificate, so the phone shows a warning once. Browsers only offer WebGPU on secure pages. Without WebGPU the game uses WebGL 2.
+
+## Controls
+
+| | Gamepad | Keyboard | Touch |
+|---|---|---|---|
+| Your weight; steer and pedal while rolling | Left stick | W A S D | Left thumb, anywhere on the left |
+| Swing the bars, tip the bike | Right stick | Arrow keys | Right thumb, in the free middle |
+| Pedal; push or scuff in a trick | R2 | Space | Push |
+| Brake; pull in and spin faster in a trick | L2 | Shift | Tuck |
+| Let go with the left hand | L1 | Q | L1 |
+| More moves; let go with the right hand | R1 | E | R1 |
+| The four moves shown on the screen | Cross, Circle, Square, Triangle | K, L, J, I | The four round buttons |
+| Throw the bars; press again to catch | L3 | F | Bar button |
+| Whip the frame | R3 | G | Whip button |
+| Camera | D-pad | Drag with the mouse, C for distance | |
+| Pause | Options | Esc | Pause button |
+
+While rolling, a flick of the right stick goes straight into a trick: up for Hang Five, down for Peg Wheelie, left for Steamroller, right for the rear pegs.
+
+**Scoring.** Every new trick in a line raises the multiplier. Points only count once you ride out (Triangle). Put a foot down first and they are gone. Doing the same trick again is worth less each time.
+
+**Balance help** (Settings): Full, Normal, Light or Off.
+
+All tricks and links: [docs/TRICKS.md](docs/TRICKS.md). How it is built: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Tests
+
+```sh
+npm test                                                   # rules, balance, poses, lessons, judging
+npm run build && CHROME=<path to Chrome> npm run test:browser   # plays the built game with keyboard, gamepad and touch
+```
+
+## Credits
+
+- Bike, clothes, cap, shoes, houses, palms, sound and music were made for this game (Blender scripts in `tools/blender`, code in `src`).
+- The rider's body, skin, eyes and hair start from [MakeHuman](http://www.makehumancommunity.org/) assets (CC0). The rider is not a real person.
+- Sky, concrete, paving, wall, bark and sand pictures, the boombox and the bench come from [Poly Haven](https://polyhaven.com/) (CC0).
+- The clothes are simulated while you ride (`src/sim/cloth.js`). Solving whole yarns at once follows the cloth solver of [symplect3d](https://github.com/tuzuminami/symplect3d) by tuzumi minami (MIT License); the code here is written new for tubes of cloth on a moving body.
+- Font: [Saira](https://fontsource.org/fonts/saira) (SIL Open Font License).
+- [three.js](https://threejs.org/) (MIT).

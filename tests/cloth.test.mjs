@@ -1,0 +1,28 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { garments } from '../tools/dev/glb.mjs';
+import { FABRIC, Outfit, Tube } from '../src/sim/cloth.js';
+import { Rider } from '../src/sim/rider.js';
+import { Pose } from '../src/sim/pose.js';
+import { Bot } from '../src/sim/bot.js';
+
+const data = (n) => JSON.parse(readFileSync(new URL(`../src/data/${n}.json`, import.meta.url))), J = data('rider').joints, bike = data('bike');
+const dress = (light) => { const { meshes, names } = garments(light ? 'rider_lite' : 'rider'); return new Outfit(meshes, names, J, bike, !light); };
+const skirt = (o = {}) => { const cols = 24, rows = 12, rest = new Float32Array(cols * rows * 3); for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) rest.set([Math.sin((c / cols) * 2 * Math.PI) * 0.15, 2 - r * 0.03, Math.cos((c / cols) * 2 * Math.PI) * 0.15], (r * cols + c) * 3); const t = new Tube({ name: 'skirt', cols, rows, rest, fabric: FABRIC.jersey, reach: 9, ...o }); t.t.set(rest); t.place(); return t; };
+const long = (t) => { let sum = 0, top = 0, n = 0; for (let j = t.pins * t.cols; j < t.n; j++) { const a = j * 3, b = a - t.cols * 3, l = Math.hypot(t.p[a] - t.p[b], t.p[a + 1] - t.p[b + 1], t.p[a + 2] - t.p[b + 2]) / t.ld[j - t.cols] - 1; assert.ok(Number.isFinite(l), `${t.name} has a crossing that is not a number`); sum += Math.max(0, l); top = Math.max(top, l); n++; } return [sum / n, top]; };
+const inside = (c, x) => { const e = [c[3] - c[0], c[4] - c[1], c[5] - c[2]], v = [x[0] - c[0], x[1] - c[1], x[2] - c[2]], u = Math.min(1, Math.max(0, (v[0] * e[0] + v[1] * e[1] + v[2] * e[2]) / (e[0] ** 2 + e[1] ** 2 + e[2] ** 2))); return c[6] + (c[7] - c[6]) * u - Math.hypot(v[0] - u * e[0], v[1] - u * e[1], v[2] - u * e[2]); };
+
+test('a ring that was pulled apart is back to its length after one solve', () => {
+  const t = skirt(), r = 6; for (let c = 0; c < t.cols; c++) { const j = (r * t.cols + c) * 3; t.p[j] *= 1.15; t.p[j + 2] *= 1.15; } t._round(1e-9, 1e-9); for (let c = 0; c < t.cols; c++) { const a = (r * t.cols + c) * 3, b = (r * t.cols + ((c + 1) % t.cols)) * 3, l = Math.hypot(t.p[a] - t.p[b], t.p[a + 1] - t.p[b + 1], t.p[a + 2] - t.p[b + 2]); assert.ok(Math.abs(l / t.lr[r * t.cols + c] - 1) < 0.01, `piece ${c}: ${l}`); }
+});
+test('cloth swings when its holder stops, then comes to rest without stretching', () => {
+  const t = skirt(), hem = () => { let z = 0; for (let c = 0; c < t.cols; c++) z += t.p[((t.rows - 1) * t.cols + c) * 3 + 2] / t.cols; return z; }, go = (dz) => { for (let j = 2; j < t.n * 3; j += 3) t.t[j] += dz; t.step(1 / 60, 4, [], [], [0, 0, 0], [0, 1, 0]); }; for (let i = 0; i < 60; i++) go(2 / 60); const held = t.t[2 + ((t.rows - 1) * t.cols) * 3] - 0.15; assert.ok(hem() < held - 0.005, 'the hem trails behind in the air'); let far = 0; for (let i = 0; i < 40; i++) { go(0); far = Math.max(far, hem() - held); } assert.ok(far > 0.02, `the hem swings on by ${far}`); for (let i = 0; i < 400; i++) go(0); const a = t.p.slice(); go(0); assert.ok(Math.hypot(...a.map((v, i) => v - t.p[i])) < 0.004, 'it comes to rest'); assert.ok(long(t)[0] < 0.01, `stretched ${long(t)[0]}`);
+});
+for (const light of [false, true]) test(`clothes stay whole and outside the body through a ride (${light ? 'light' : 'fine'})`, (context) => {
+  const O = dress(light), r = new Rider({ assist: 1, seed: 3 }), B = new Bot({ skill: 0.97, hold: 1, seed: 5 }), p = new Pose(), bad = []; let mean = 0, n = 0, clock = 0, rnd = 7; const deep = {}, since = {}; let longest = 0; for (let time = 0; time < 14; ) { rnd = (rnd * 16807) % 2147483647; const dt = time < 7 ? 1 / 60 : 1 / (15 + (rnd % 130)); time += dt; clock += dt; while (clock >= 1 / 120) { clock -= 1 / 120; r.step(B.step(r, 1 / 120), 1 / 120); } r.events.length = 0; p.update(r, dt); O.update(p, dt); for (const t of O.tubes) { const [m] = long(t); mean += m; n++; since[t.name] = m > 0.1 ? (since[t.name] ?? 0) + dt : 0; longest = Math.max(longest, since[t.name]); if (m > 0.25 || since[t.name] > 0.3) bad.push(`${t.name} ${Math.round(m * 100)} % longer at ${time.toFixed(1)} s for ${since[t.name].toFixed(2)} s`); /* a jerk may pull it for a moment, but it must not stay caught */ const h = t.hits.length - 1; for (let j = t.pins * t.cols; j < t.n; j++) deep[t.name] = Math.max(deep[t.name] ?? 0, inside(O.now[t.hits[h]], t.p.subarray(j * 3, j * 3 + 3))); } }
+  assert.deepEqual(bad.slice(0, 5), []); context.diagnostic(`mean stretch ${((mean / n) * 100).toFixed(1)} %, longest time over 10 %: ${longest.toFixed(2)} s, deepest ${JSON.stringify(Object.fromEntries(Object.entries(deep).map(([k, v]) => [k, +(v * 100).toFixed(1)])))} cm`); assert.ok(mean / n < 0.03, `mean stretch ${mean / n}`); for (const [k, d] of Object.entries(deep)) assert.ok(d < 0.012, `${k} ${(d * 100).toFixed(1)} cm inside`);
+});
+test('after a cut nothing flies in from the place before', () => {
+  const O = dress(true), r = new Rider({ assist: 1 }), p = new Pose(); for (let i = 0; i < 30; i++) { p.update(r, 1 / 60); O.update(p, 1 / 60); } r.reset(9, 5, 2); const q = new Pose(); q.update(r, 1 / 60); O.first = true; O.update(q, 1 / 60); for (const t of O.tubes) for (let j = 0; j < t.n; j++) assert.ok(Math.hypot(t.p[j * 3] - t.t[j * 3], t.p[j * 3 + 1] - t.t[j * 3 + 1], t.p[j * 3 + 2] - t.t[j * 3 + 2]) < 0.32, `${t.name} left behind`); const was = O.tubes.map((t) => t.p.slice()); O.update(q, 1 / 60); O.tubes.forEach((t, k) => { let m = 0; for (let j = 0; j < t.n * 3; j++) m = Math.max(m, Math.abs(t.p[j] - was[k][j])); assert.ok(m < 0.05, `${t.name} moves ${m} in one picture`); });
+});

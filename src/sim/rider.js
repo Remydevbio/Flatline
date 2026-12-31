@@ -1,0 +1,114 @@
+import { STANCES, link } from '../data/tricks.js';
+
+/**
+ * The ride itself, without DOM or three.js. Fixed steps of 1/120 s; the same inputs give the same run.
+ *
+ * One wheel carries everything. `x, z` is where it touches the floor, `h` its heading, `v` the speed along it (negative: backwards), `w` how
+ * fast it turns. `a` (fore and aft) and `b` (sideways) say how far the rider is out of balance: 0 is perfect, 1 is a foot on the floor.
+ */
+export const DT = 1 / 120, WB = 0.893;
+const { sin, cos, abs, min, max, sign, PI, hypot } = Math, clamp = (x, a, b) => min(b, max(a, x)), ease = (t) => t * t * (3 - 2 * t), approach = (x, to, step) => x + clamp(to - x, -step, step), damp = (x, to, k, dt) => to + (x - to) * Math.exp(-k * dt);
+export const wrap = (a) => { a = (a + PI) % (2 * PI); return a < 0 ? a + PI : a - PI; };
+/** Half size of the plaza the rider can use, and what stands on it (circles: x, z, radius). */
+export const FLOOR = { x: 17, z: 11 };
+/** Repeats of a trick within one combo are worth less and less. */
+const FADE = [1, 0.6, 0.35, 0.2, 0.1];
+
+export class Rider {
+  constructor(o = {}) { this.assist = o.assist ?? 0.7; this.mirror = o.mirror ?? 1; this.events = []; this.seed = o.seed ?? 7; this.reset(); }
+  reset(x = 0, z = -7, h = 0) {
+    Object.assign(this, { x, z, h, v: 1.6, speed: 1.6, w: 0, sup: 'R', id: 'ride', from: null, link: null, t: 0, time: 0, a: 0, ad: 0, b: 0, bd: 0, crank: 0, spin: 0, roll: { F: 0, R: 0 }, down: 0, lean: 0, tuck: 0, off: [0, 0], kickT: 9, kickN: 0, rhythm: 0, combo: null, hold: 0, holdAll: 0, still: 0, steer: 0, pitchAdd: 0, sway: 0, score: 0, best: 0, touches: 0, wobble: 0, brake: 0, bars: 0, frame: 0, queue: null, catchT: -1, stomp: 0, style: 0 });
+  }
+  rand() { let t = (this.seed += 0x6d2b79f5); t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
+  get stance() { return STANCES[this.id]; }
+  /** On one wheel and not in the middle of a move. */
+  get trick() { return !this.link && this.stance.diff > 0; }
+  /** 0 to 1 through the current move. */
+  get part() { return this.link ? clamp(this.t / this.link.time, 0, 1) : 1; }
+  emit(type, d = {}) { this.events.push({ type, ...d }); }
+
+  /** Starts the move that belongs to a button. False if there is none from here. */
+  go(btn) {
+    if (this.down > 0) return false;
+    if (this.link) { const left = this.link.time - this.t; if (this.link.free && btn === this.link.btn && left < 0.3) { if (this.catchT < 0) { this.catchT = left; } return true; } this.queue = { btn, t: 0.35 }; return false; }
+    const l = link(this.id, btn); if (!l) return false;
+    if (l.to !== 'ride' && l.to !== 'pegs' && STANCES[l.to].diff && abs(this.v) < 0.45) { this.emit('slow'); return false; }
+    const A = STANCES[l.from], B = STANCES[l.to]; this.link = l; this.t = 0; this.catchT = -1; this.stomp = 0; this.clean = 1 - max(abs(this.a), abs(this.b)); this.flip = A.roll !== B.roll || A.sup !== B.sup && A.sup !== 'B' && B.sup !== 'B';
+    if (!this.combo && (B.diff > 0 || l.pts > 0)) this.combo = { points: 0, count: 0, names: [], uses: {}, mult: 1, t: 0, clean: 0 };
+    // the front wheel takes over at once when it leaves from both wheels
+    if (A.sup === 'B' && (B.sup === 'F' || l.frame)) this.swap('F'); this.emit('move', { link: l }); return true;
+  }
+  /** Changes the wheel that carries the bike. Both are on the floor at this moment, so nothing jumps. */
+  swap(to) {
+    if (this.sup === to) return; const s = to === 'F' ? 1 : -1; const h = this.h; this.x += sin(h) * WB * s; this.z += cos(h) * WB * s; this.sup = to; this.emit('touch', { wheel: to });
+  }
+  /** One step. i: { lx, ly, rx, ry, l1, r1, l2, r2 } with sticks from -1 to 1 (up and right positive). */
+  step(i, dt = DT) {
+    this.time += dt; if (this.down > 0) { this._down(dt); return; }
+    if (this.queue && (this.queue.t -= dt) <= 0) this.queue = null;
+    const S = this.stance, M = this.mirror, mix = this.link ? ease(this.part) : 1, L = this.link, B = L ? STANCES[L.to] : S, diff = S.diff + ((B.diff || 0) - S.diff) * mix, one = L ? (S.diff > 0 ? 1 - mix : 0) + (B.diff > 0 ? mix : 0) : S.diff > 0 ? 1 : 0;
+    this.one = one; this._speed(i, dt, S, B, mix); this._turn(i, dt, S, B, mix, one, M); this._balance(i, dt, S, B, mix, one, diff);
+    const d = this.v * dt; this.x += sin(this.h) * d; this.z += cos(this.h) * d; this.h += this.w * dt; this.roll[this.sup] += d / 0.246; if (one < 0.5) this.roll[this.sup === 'F' ? 'R' : 'F'] += d / 0.246; else { const k = this.sup === 'F' ? 'R' : 'F'; this.spare = damp(this.spare ?? 0, 0, 0.5, dt); this.roll[k] += this.spare * dt; } if (one < 0.5) this.spare = this.v / 0.246;
+    this._edge(); if (L) { this.t += dt; this._during(L); if (this.t >= L.time) this._land(L); } else this._score(dt, S);
+    this.off[0] = damp(this.off[0], i.l1 && one > 0.6 && !L ? 1 : 0, 9, dt); this.off[1] = damp(this.off[1], i.r1 && this.r1held > 0.28 && one > 0.6 && !L ? 1 : 0, 9, dt); this.r1held = i.r1 ? (this.r1held ?? 0) + dt : 0;
+  }
+  _speed(i, dt, S, B, mix) {
+    const k = this.link ? B : S, dir = S.roll + (B.roll - S.roll) * mix, r2 = i.r2 ?? 0, l2 = i.l2 ?? 0, [lo, mid, hi] = k.v; let s = this.speed;
+    if (S.kick === 'pedal' && !this.link) {
+      const go = max(r2, i.ly > 0.25 ? (i.ly - 0.25) / 0.75 * 0.8 : 0), stop = max(l2, i.ly < -0.35 ? (-i.ly - 0.35) / 0.65 : 0); s += go * (2.8 * (1 - s / (hi * (0.55 + 0.45 * go)))) * dt; s -= stop * 4.2 * dt; this.brake = stop; this.crank += (go > 0.05 ? s / 0.246 / (25 / 9) : 0) * dt; this.pedal = damp(this.pedal ?? 0, go > 0.05 ? 1 : 0, 6, dt); s -= (0.12 + 0.02 * s * s) * dt;
+    } else {
+      this.pedal = 0; this.brake = 0; this.kickT += dt; const down = r2 > 0.45;
+      if (down && !this.r2was && !this.link) { // one push or scuff; the best moment is a beat of about 0.62 s
+        const beat = clamp(1 - abs(this.kickT - 0.62) / 0.4, 0, 1), early = clamp(this.kickT / 0.34, 0, 1), g = (0.34 + 0.42 * beat) * early * (S.kick === 'scuff' ? 1.15 : 0.9) * clamp((hi - s) / (hi - mid), 0, 1.2); s += g; this.rhythm = beat > 0.4 ? min(8, this.rhythm + 1) : 0; this.ad += (this.rand() - 0.5) * 0.25 * (1 - beat); this.emit('kick', { beat, scuff: S.kick === 'scuff' }); this.kickT = 0; this.kickN++;
+      }
+      this.r2was = down; s -= (0.13 + 0.03 * s * s + 0.35 * this.tuck * 0.2) * dt;
+    }
+    s = max(0, s); if (this.link && s < lo * 1.1) s = min(lo * 1.1, s + dt * 0.8); // the jump into a trick brings a little speed along
+    this.v = s * dir; this.speed = s;
+  }
+  _turn(i, dt, S, B, mix, one, M) {
+    const lx = i.lx ?? 0; this.tuck = damp(this.tuck, one > 0.5 && !this.link ? (i.l2 ?? 0) : 0, 5, dt); let w;
+    const road = clamp(this.speed / 1.2, 0, 1), ride = -lx * abs(lx) ** 0.3 * (1.9 - 0.16 * this.speed) * road; this.steer = damp(this.steer, one < 0.5 ? clamp(-lx * 0.62 / (1 + 0.18 * this.speed), -0.6, 0.6) : 0, 7, dt);
+    // on one wheel the usual turn of the trick, tighter with the body pulled in (L2), wider or closer with the stick
+    const T = (k) => k.turn * 2 * PI * M * clamp(this.speed / k.v[1], 0.15, 1.5), t = T(S) * (1 - mix) + T(B) * mix; w = t * (1 + 0.6 * this.tuck) - lx * (0.55 + abs(t) * 0.35);
+    this.w = damp(this.w, ride * (1 - one) + w * one, one > 0.5 ? 4.5 : 8, dt);
+  }
+  _balance(i, dt, S, B, mix, one, diff) {
+    if (one < 0.02) { this.a = damp(this.a, 0, 6, dt); this.b = damp(this.b, 0, 6, dt); this.ad = this.bd = 0; this.lean = damp(this.lean, clamp(this.w * this.v / 9.81, -0.5, 0.5), 7, dt); return; }
+    const sh = (S.shake * (1 - mix) + B.shake * mix) || 1, [lo, mid] = (this.link ? B : S).v, floor = max(0.4, lo * 1.35), slow = clamp((floor - this.speed) / floor, 0, 1), fast = clamp(this.speed / max(mid, 1) - 1.3, 0, 1), hands = this.off[0] + this.off[1], as = this.assist ** 3, free = this.link ? 0.45 : 1;
+    // an upside-down pendulum: it runs away by itself, the stick pushes it back, the assist helps
+    const k = (1.5 + 0.16 * diff) * sh * (1 + slow * 1.6 + fast * 0.5 + hands * 0.42 + this.tuck * 0.35) * (1 - 0.45 * as), push = 3.6 + 0.8 * as, tire = min(1, this.hold / 14) * 0.5;
+    this.gustT = (this.gustT ?? 0) - dt; if (this.gustT <= 0) { this.gustT = 0.35 + this.rand() * 0.6; const g = (0.55 + 0.09 * diff) * (1 + slow * 1.5 + hands * 0.35 + tire) * (1 - 0.62 * as); this.ga = (this.rand() - 0.5) * 2 * g; this.gb = (this.rand() - 0.5) * 2 * g; }
+    const kp = as * (3.2 + 1.2 * as) * (1 - slow * 0.72), kd = 1.1 + as * 2.2; let ia = i.ly ?? 0, ib = i.lx ?? 0;
+    this.ad += (k * this.a + this.ga * free - push * ia * -1 * (1 - as * 0.35) - kp * this.a - kd * this.ad) * dt; this.bd += (k * this.b * 0.9 + this.gb * free + push * 0.62 * ib * (1 - as * 0.55) - kp * this.b - kd * this.bd) * dt;
+    this.a += this.ad * dt; this.b += this.bd * dt; this.wobble = damp(this.wobble, max(abs(this.a), abs(this.b)), 10, dt);
+    this.lean = damp(this.lean, clamp(this.w * this.v / 9.81, -0.34, 0.34) * one, 6, dt); this.pitchAdd = damp(this.pitchAdd, (i.ry ?? 0) * 7 * one * (this.link ? 0 : 1), 6, dt); this.sway = damp(this.sway, (i.rx ?? 0) * 11 * one * (this.link ? 0 : 1), 6, dt);
+    if (this.speed < lo * 0.35 && !this.link) this.still += dt; else this.still = max(0, this.still - dt * 2);
+    if (max(abs(this.a), abs(this.b)) > 1 || this.still > 1.1) this.bail(this.still > 1.1 ? 'stall' : abs(this.a) > abs(this.b) ? (this.a > 0 ? 'front' : 'back') : 'side');
+  }
+  _during(L) {
+    const p = this.part, A = STANCES[L.from], B = STANCES[L.to]; if (A.sup !== 'B' && B.sup !== 'B' && A.sup !== B.sup && p >= 0.5) this.swap(B.sup); if (L.free && !this.freed && p > 0.12) { this.freed = true; this.emit('throw', { link: L }); }
+  }
+  _land(L) {
+    const B = STANCES[L.to], c = this.combo; this.freed = false; if (B.sup === 'B') this.swap('R'); this.sup = B.sup === 'B' ? 'R' : B.sup; this.h = this.h + 2 * PI * (L.whip * this.mirror); this.id = L.to; this.from = L.from; this.link = null; this.hold = 0; this.t = 0; this.flip = false;
+    const timing = this.catchT >= 0 ? clamp(1 - abs(this.catchT - 0.1) / 0.16, 0, 1) : 0; this.stomp = L.free ? timing : 0; if (L.free) { this.ad += (this.rand() - 0.5) * 0.5 * (1 - timing) * (1 - this.assist * 0.6); this.emit('catch', { link: L, perfect: timing > 0.6 }); }
+    if (c && L.pts) { const n = (c.uses[L.name] = (c.uses[L.name] ?? 0) + 1), p = Math.round(L.pts * (FADE[n - 1] ?? 0.05) * (0.55 + 0.45 * this.clean) * (1 + 0.5 * timing)); c.points += p; c.count++; c.clean += this.clean; c.mult = min(9.9, 1 + 0.25 * (Object.keys(c.uses).length - 1)); c.names.push(L.name); this.emit('trick', { name: L.name, points: p, perfect: timing > 0.6, id: L.to, move: L.from === L.to }); }
+    if (!B.diff && c) { const total = Math.round(c.points * c.mult), good = this.wobble < 0.5; if (c.count) { const sum = { points: total, count: c.count, names: c.names, uses: c.uses, mult: c.mult, time: c.t, clean: c.clean / c.count, landed: good }; this.score += total; this.best = max(this.best, total); this.emit('bank', sum); } this.combo = null; this.holdAll = 0; }
+    if (this.queue) { const q = this.queue; this.queue = null; this.go(q.btn); }
+  }
+  _score(dt, S) {
+    if (!S.diff || !this.combo) return; this.hold += dt; this.holdAll += dt; const c = this.combo; c.t += dt; const u = c.uses[S.name] ?? 1, calm = 1 - 0.6 * min(1, this.wobble), rate = S.diff * 9 * calm * (1 + 0.6 * (this.off[0] + this.off[1]) + 0.35 * this.tuck) * (FADE[u - 1] ?? 0.05) * clamp(1.25 - this.hold / 8, 0.12, 1); c.points += rate * dt; this.style += (this.off[0] + this.off[1] + this.tuck) * dt;
+    if (S.diff) { c.held ??= {}; c.held[S.name] = (c.held[S.name] ?? 0) + dt; }
+  }
+  /** The floor ends at the sea wall and the benches: the bike turns away softly before that. */
+  _edge() {
+    const m = 1.6, px = FLOOR.x - abs(this.x), pz = FLOOR.z - abs(this.z); if (px > m && pz > m) return; const nx = px < m ? -sign(this.x) * (1 - max(0, px) / m) : 0, nz = pz < m ? -sign(this.z) * (1 - max(0, pz) / m) : 0, dir = sign(this.v || 1), tx = sin(this.h) * dir, tz = cos(this.h) * dir, into = -(tx * nx + tz * nz);
+    if (into > 0) { const side = sign(tz * nx - tx * nz) || 1; this.h += side * into * 0.075 * min(1, abs(this.v)); } this.x = clamp(this.x, -FLOOR.x, FLOOR.x); this.z = clamp(this.z, -FLOOR.z, FLOOR.z);
+  }
+  /** A foot on the floor: the combo is gone. The rider steps off, picks the bike up and rolls on. */
+  bail(how = 'side') { if (this.down > 0) return; this.down = 2.1; this.how = how; this.downV = this.v; this.downId = this.link ? this.link.to : this.id; this.touches++; const c = this.combo; this.emit('bail', { how, lost: c ? Math.round(c.points * c.mult) : 0, sum: c?.count ? { fell: true, points: 0, count: c.count, names: c.names, uses: c.uses, mult: c.mult, time: c.t, clean: (c.clean / c.count) * 0.5 } : null }); this.combo = null; this.holdAll = 0; this.queue = null; }
+  _down(dt) {
+    this.down -= dt; this.v = damp(this.v, 0, 3.2, dt); this.speed = abs(this.v); this.w = damp(this.w, 0, 4, dt); this.x += sin(this.h) * this.v * dt; this.z += cos(this.h) * this.v * dt; this.x = clamp(this.x, -FLOOR.x, FLOOR.x); this.z = clamp(this.z, -FLOOR.z, FLOOR.z); this.roll[this.sup] += this.v * dt / 0.246;
+    if (this.down <= 0) { this.down = 0; if (this.sup === 'F') { this.x -= sin(this.h) * WB; this.z -= cos(this.h) * WB; } this.sup = 'R'; this.id = 'ride'; this.link = null; this.t = 0; this.a = this.ad = this.b = this.bd = 0; this.still = 0; this.v = this.speed = 1.1; this.flip = this.freed = false; this.emit('up'); }
+  }
+}

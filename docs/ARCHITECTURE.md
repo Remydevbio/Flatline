@@ -1,0 +1,73 @@
+# How it is built
+
+```
+input  ->  Rider (rules, 120 steps a second)  ->  Pose (skeleton and bike parts)  ->  World (picture)
+              |-> events -> Game: score, lessons, judges, sound, dust, rumble, messages
+```
+
+| Folder | What is in it |
+|---|---|
+| `src/data` | Positions and links (`tricks.js`), lessons, measurements exported from the models |
+| `src/sim` | Rules without any graphics, runs in Node: `rider.js` physics and combos, `pose.js` body, `cloth.js` clothes, `air.js` breeze, `bot.js` computer rider, `judges.js`, `school.js` |
+| `src/render` | `engine.js` quality levels and picture effects, `sky.js` light and shadows, `place.js` the plaza, `bike.js`, `rider.js`, `cam.js`, `fx.js` tyre lines and dust |
+| `src/game` | `game.js` modes and everything that ties the parts together, `save.js` |
+| `src/ui`, `src/input`, `src/audio` | Menus and riding display, gamepad/keyboard/touch, sound made in code |
+| `tools` | Blender scripts for the models, scripts for the pictures, and tools for photos and films of the game |
+
+## Riding
+
+- A **position** says which wheel is down, how the bike is tilted, where hips, feet and hands belong and how fast it wants to roll. A **link** is a button that leads from one position to another, with its duration, points and extra turns.
+- Balance is an unstable pendulum in two directions (`a` along the wheel, `b` sideways). The left stick pushes against it. Balance help adds a damped correction, cubed so that lower settings really are harder. Beyond 1 the rider steps off.
+- Speed drains in every trick. A push on the beat (0.62 s) gives the most. Pulling in (L2) makes the spin faster, as with a figure skater.
+- Buttons pressed during a move are kept and used when it ends.
+
+## Body
+
+`pose.js` blends two positions along a link, places the hips, then solves arms and legs so that hands and feet stay on their pegs, grips, seat or tyre. Elbows and knees change side gradually, hands have a speed limit and go around the chest. Head, eyes, ponytail and shirt hem follow with some delay. Right-foot-forward riders are the same data mirrored.
+
+What keeps it alive and heavy:
+
+- Holding a position: small steady corrections, plus a quick balance save every 0.7 to 2 seconds (`_save`, size per position with `save`).
+- Moves: the body loads before a move, sinks while the bike goes round, leads the turn, and gives in on landing (`_spring`).
+- Hands: a hand that keeps its grip pulls the body along, so it stays on the bike. When the body turns right round, or a move is marked `loose`, the hands let go on purpose and catch the bike again. Jumps last as long as gravity says.
+- Hands and feet change one after the other: a free limb goes first, one that will be free goes last.
+- A foot that changes sides goes over the wheel or the top tube (`_over`) and never higher than the hips.
+- In a Decade the bars turn with the rider, so the hands stay on.
+- When the front wheel has to pass where the rider stands, the bike is laid over sideways (`lay`) and the body stays over the wheel.
+
+## Picture
+
+- WebGPU with a WebGL 2 fallback, all materials in TSL. The sky picture, the light from the sky and the haze share one source, so they always match.
+- Two shadow maps: a sharp one that follows the rider and one for the plaza.
+- Layers of clothing are drawn slightly deeper than what covers them (`under` in `render/rider.js`), so trousers never show through the shirt.
+- Random numbers in shaders use whole-number arithmetic. The usual sine trick gives visible squares on some graphics cards.
+
+| Level | Models | Extras |
+|---|---|---|
+| High | full: rider 209k, bike 186k triangles | motion blur, contact shadows, glow, 4x smoothing |
+| Medium | light: rider 65k, bike 49k | glow, simple smoothing |
+| Low | light | fewer pixels, smaller shadows |
+
+`Auto` starts at High on computers and Medium on phones, and steps down when frames take too long.
+
+## Clothes
+
+`sim/cloth.js` simulates five tubes: the body of the shirt, two sleeves, two trouser legs. It runs on the processor in plain typed arrays, so it works with WebGPU, with WebGL 2 and in Node.
+
+- `measure` and `weave` read the tubes off the finished garments at the start: rings and lengthwise yarns, with the bones each crossing follows. There is no extra model file. The fine model has 3,584 crossings, the light one 1,340.
+- Each picture is cut into an even number of small steps, 240 a second. One step: fall and air drag, then folding, skew, lengthwise yarns and rings. A whole yarn or ring is solved at once (tridiagonal equations), so it does not stretch like rubber.
+- A yarn that is pushed together is soft (`push`): that stands for folds finer than the grid. Without it the hem goes zigzag.
+- Limits for every crossing: `lim` how far from its place on the body, `stop` how far inwards (without it a sleeve can get caught on the wrong side of the arm), `rise` how far the shirt may ride up, little at the back and more in front.
+- Collisions are with rounded cones for body and bike. The limb a tube goes round comes last in `hits`. Contacts do not bounce.
+- The speed is rescaled only in the first small step after the step length changed. Doing it in every step blows the cloth up when the frame rate varies.
+- `render/rider.js` sends three blocks per crossing in one texture: distance from the body-bound place, that place, and the distance one picture ago for motion blur, with the turn of the cloth in the fourth numbers. Seams and fine folds of the model turn with the cloth. One vertex attribute only: WebGPU allows eight buffers and the shirt already uses seven.
+- Cost per picture at 60 Hz, measured in Node on a desktop: about 4 ms fine, 1.5 ms light.
+- `tests/cloth.test.mjs` rides 14 seconds with a jumping frame rate and checks stretch, tangles and depth in the body.
+
+## Models
+
+Run in this order with Blender 5.3 (`BLENDER=<path>`): `bike.py`, `rider_body.py`, `clothes.sh` (cloth simulation), `rider_finish.py` (skeleton, weights, export), `lite.py`. The body needs the MakeHuman asset packs in `.cache`. Pictures come from `tools/assets`.
+
+## Tools
+
+`tools/dev/play.mjs` takes pictures of the running game, `strip.mjs` shows a move frame by frame, `film.mjs` films the computer rider, and `clear.mjs` measures how far bike and body cut into each other in every position and move. After changing a position or a move, run `clear.mjs` and `npm test`: the tests have limits for overlap, limb speed, standing knee and grip contact. Each explains its arguments in the first line.
