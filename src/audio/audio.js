@@ -24,8 +24,12 @@ export class Sound {
   tyre() { this.tone(118, { v: 0.28, d: 0.13, to: 58, type: 'sine' }); this.puff({ f: 1300, q: 0.6, v: 0.13, d: 0.06 }); }
   whoosh() { this.puff({ f: 480, to: 1500, q: 0.9, v: 0.15, d: 0.32, a: 0.12 }); }
   catch(good) { this.puff({ f: 1900, q: 1.4, v: 0.24, d: 0.045 }); this.tone(330, { v: 0.09, d: 0.05, type: 'square', cut: 1200 }); if (good) { this.tone(hz(83), { v: 0.055, d: 0.32, type: 'sine' }); this.tone(hz(88), { v: 0.04, d: 0.4, type: 'sine', at: 0.06 }); } }
-  step() { this.tone(92, { v: 0.32, d: 0.1, to: 48, type: 'sine' }); this.puff({ f: 900, to: 400, q: 0.7, v: 0.22, d: 0.09 }); }
-  bail() { this.step(); setTimeout(() => this.step(), 170); setTimeout(() => this.tyre(), 260); this.tone(2100, { v: 0.05, d: 0.2, type: 'sine', at: 0.24 }); }
+  step(k = 1) { this.tone(92, { v: 0.32 * k, d: 0.1, to: 48, type: 'sine' }); this.puff({ f: 900, to: 400, q: 0.7, v: 0.22 * k, d: 0.09 }); }
+  /** A sole held against the turning tyre until it stands. */
+  drag(time = 0.6, v = 2) { this.puff({ f: 1250 + 160 * v, to: 420, q: 1.1, v: 0.17, d: time, a: 0.06 }); this.puff({ f: 300, to: 110, q: 1, v: 0.16, d: time, a: 0.05, type: 'lowpass' }); }
+  slip() { this.puff({ f: 1700, to: 700, q: 0.9, v: 0.2, d: 0.16 }); }
+  /** Some part of the falling bike on the floor. */
+  clank(k = 0.5, tyre = false) { if (tyre) { this.tone(105, { v: 0.3 * k, d: 0.12, to: 55, type: 'sine' }); this.puff({ f: 1200, q: 0.6, v: 0.14 * k, d: 0.06 }); return; } const f = 1500 + Math.random() * 900; for (const [m, v, d] of [[1, 0.075, 0.2], [1.51, 0.05, 0.14], [2.76, 0.03, 0.09]]) this.tone(f * m, { v: v * k, d, type: 'sine' }); this.puff({ f: 2400, to: 900, q: 0.7, v: 0.3 * k, d: 0.08 }); this.tone(130, { v: 0.2 * k, d: 0.09, to: 60, type: 'sine' }); }
   score(n = 1) { [74, 78, 81, 86].slice(0, 1 + Math.min(3, n)).forEach((m, i) => this.tone(hz(m), { v: 0.06, d: 0.35, type: 'triangle', at: i * 0.07 })); }
   click() { this.tone(540, { v: 0.05, d: 0.05, type: 'square', cut: 1800 }); }
   count(go) { this.tone(go ? 880 : 440, { v: 0.16, d: go ? 0.6 : 0.18, type: 'triangle' }); }

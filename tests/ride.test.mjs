@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { STANCES, LINKS, linksFrom, link } from '../src/data/tricks.js';
-import { Rider, DT, FLOOR } from '../src/sim/rider.js';
+import { Rider, DT, FLOOR, reversal } from '../src/sim/rider.js';
 import { Bot } from '../src/sim/bot.js';
 import { judge, FIELD } from '../src/sim/judges.js';
 import { LESSONS } from '../src/data/school.js';
@@ -13,6 +13,12 @@ const ride = (o = {}, seconds = 60) => { const r = new Rider(o), b = new Bot(o),
 test('moves: every one starts and ends at a position that exists, buttons are unique, every trick can be reached and left', () => {
   for (const l of LINKS) assert.ok(STANCES[l.from] && STANCES[l.to], l.name); for (const id of Object.keys(STANCES)) { const b = linksFrom(id).map((l) => l.btn); assert.equal(new Set(b).size, b.length, `${id} uses a button twice`); if (STANCES[id].diff) assert.ok(link(id, 't')?.to === 'ride', `${id} has no way out on triangle`); }
   const seen = new Set(['ride']), todo = ['ride']; while (todo.length) for (const l of linksFrom(todo.pop())) if (!seen.has(l.to)) { seen.add(l.to); todo.push(l.to); } assert.equal(seen.size, Object.keys(STANCES).length);
+});
+test('a bike that comes out the other way first slows down, stands, and is then pushed back', () => {
+  const bad = []; let n = 0; for (const l of LINKS) for (const fast of [0, 1, 2]) { const r = put(l.from, { assist: 1 }), A = STANCES[l.from], B = STANCES[l.to], flips = A.roll !== B.roll; r.speed = Math.max(0.9, A.v[fast]); r.v = r.speed * A.roll; const v0 = r.speed; assert.ok(r.go(l.btn)); assert.equal(!!r.rev, flips); const L = r.link, R = r.rev, at = `${l.from}>${l.to} at ${v0} m/s`; let was = r.v, wasA = 0, hard = 0, jerk = 0, stood = 0, wrong = 0, gone = 0; if (flips) n++;
+    while (r.link === L) { r.a = r.b = r.ad = r.bd = 0; const u = r.t / L.time; r.step({}); const acc = (r.v - was) / DT; hard = Math.max(hard, Math.abs(acc)); if (u > 0.01) jerk = Math.max(jerk, Math.abs(acc - wasA)); if (flips) { if (Math.abs(r.v) < 0.03) stood += DT; if (u < R.stop && r.v * A.roll < -1e-6) wrong++; if (u > R.go && r.v * B.roll < -1e-6) wrong++; if (u < R.go && r.v * B.roll > 1e-6) gone++; } was = r.v; wasA = acc; }
+    if (r.v * B.roll < -1e-6) bad.push(`${at}: ends in the wrong direction`); if (hard > 7.6) bad.push(`${at}: changes speed by ${hard.toFixed(1)} m/s per second`); if (flips) { if (stood < 0.05) bad.push(`${at}: does not stand (${stood.toFixed(2)} s)`); if (wrong || gone) bad.push(`${at}: rolls back before the push`); if (jerk > 1.5) bad.push(`${at}: jolt of ${jerk.toFixed(1)}`); if (r.speed < 0.6 || r.speed > B.v[2]) bad.push(`${at}: leaves at ${r.speed.toFixed(2)} m/s`); } }
+  assert.deepEqual(bad, []); assert.equal(n, 54); assert.equal(reversal(LINKS.find((l) => l.from === 'ride' && l.to === 'hang5'), 2), null);
 });
 test('the same inputs give the same ride', () => { const a = ride({ seed: 4 }, 40).r, b = ride({ seed: 4 }, 40).r; assert.deepEqual([a.x, a.z, a.h, a.score], [b.x, b.z, b.h, b.score]); });
 test('without a hand on the stick you fall soon with little help, later with more', () => {

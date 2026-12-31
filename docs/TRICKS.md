@@ -206,7 +206,7 @@ Standing on the rear pegs with the bike behind, one hand on the front wheel, rol
 
 | Button | Move | Ends in | Seconds |
 |---|---|---|---|
-| Cross | Lardyard | Lardyard | 1.24 |
+| Cross | Lardyard | Lardyard | 1.75 |
 | Circle | Peg Wheelie | Peg Wheelie | 1.2 |
 | Square | Death Truck | Death Truck | 1.1 |
 | Triangle | Ride out | Ride | 1.6 |

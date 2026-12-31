@@ -52,7 +52,7 @@ All tricks and links: [docs/TRICKS.md](docs/TRICKS.md). How it is built: [docs/A
 ## Tests
 
 ```sh
-npm test                                                   # rules, balance, poses, lessons, judging
+npm test                                                   # rules, balance, poses, falls, clothes, lessons, judging
 npm run build && CHROME=<path to Chrome> npm run test:browser   # plays the built game with keyboard, gamepad and touch
 ```
 

@@ -8,7 +8,7 @@ input  ->  Rider (rules, 120 steps a second)  ->  Pose (skeleton and bike parts)
 | Folder | What is in it |
 |---|---|
 | `src/data` | Positions and links (`tricks.js`), lessons, measurements exported from the models |
-| `src/sim` | Rules without any graphics, runs in Node: `rider.js` physics and combos, `pose.js` body, `cloth.js` clothes, `air.js` breeze, `bot.js` computer rider, `judges.js`, `school.js` |
+| `src/sim` | Rules without any graphics, runs in Node: `rider.js` physics and combos, `fall.js` falls, `pose.js` body, `cloth.js` clothes, `air.js` breeze, `bot.js` computer rider, `judges.js`, `school.js` |
 | `src/render` | `engine.js` quality levels and picture effects, `sky.js` light and shadows, `place.js` the plaza, `bike.js`, `rider.js`, `cam.js`, `fx.js` tyre lines and dust |
 | `src/game` | `game.js` modes and everything that ties the parts together, `save.js` |
 | `src/ui`, `src/input`, `src/audio` | Menus and riding display, gamepad/keyboard/touch, sound made in code |
@@ -20,6 +20,18 @@ input  ->  Rider (rules, 120 steps a second)  ->  Pose (skeleton and bike parts)
 - Balance is an unstable pendulum in two directions (`a` along the wheel, `b` sideways). The left stick pushes against it. Balance help adds a damped correction, cubed so that lower settings really are harder. Beyond 1 the rider steps off.
 - Speed drains in every trick. A push on the beat (0.62 s) gives the most. Pulling in (L2) makes the spin faster, as with a figure skater.
 - Buttons pressed during a move are kept and used when it ends.
+- **Moves into the other direction** (`reversal` in `rider.js`, 18 links): nothing changes direction by itself. The wheel is braked, stands for a moment, and is pushed off again by a foot on the tyre. The faster the bike comes in, the longer the braking takes, so such a move can last longer than the time in `tricks.js`. A push (R2) during the push-off gives 20 % more speed. `_turnback` and `_rub` in `pose.js` keep the foot on the tyre and move it with the wheel, never against it.
+- The wheel on the floor always travels where it points (`way`), also when a move swings the bike round.
+
+## Falls
+
+`fall.js` works out a whole fall in the moment it begins, so everything in it fits together and the same ride always falls the same way.
+
+- The bike is a rigid body with a loose fork. It tips over, hits the floor with its real corners (pegs, grips, pedals, saddle, tyres), bounces a little, slides and comes to rest.
+- The rider steps off on the other side, runs the speed out, turns back to the bike without losing sight of it, takes the bar, lifts the bike and gets on. All steps are planned first; feet stand still on the floor between them.
+- Losing speed with a hand on the grips is milder (`soft`): one foot down, and on again.
+- `events` holds the moments for sound, dust and rumble: `hit` for the bike, `step` for the feet.
+- `tests/fall.test.mjs` falls out of every trick and every move and checks limb speed, overlap, floor, turning, time and riding on. `tools/dev/falls.mjs` takes pictures of any fall.
 
 ## Body
 
@@ -44,7 +56,7 @@ What keeps it alive and heavy:
 
 | Level | Models | Extras |
 |---|---|---|
-| High | full: rider 209k, bike 186k triangles | motion blur, contact shadows, glow, 4x smoothing |
+| High | full: rider 210k, bike 186k triangles | motion blur, contact shadows, glow, 4x smoothing |
 | Medium | light: rider 65k, bike 49k | glow, simple smoothing |
 | Low | light | fewer pixels, smaller shadows |
 
@@ -74,4 +86,4 @@ Run in this order with Blender 5.3 (`BLENDER=<path>`): `bike.py`, `rider_body.py
 
 ## Tools
 
-`tools/dev/play.mjs` takes pictures of the running game, `strip.mjs` shows a move frame by frame, `film.mjs` films the computer rider, and `clear.mjs` measures how far bike and body cut into each other in every position and move. After changing a position or a move, run `clear.mjs` and `npm test`: the tests have limits for overlap, limb speed, standing knee and grip contact. Each explains its arguments in the first line.
+`tools/dev/play.mjs` takes pictures of the running game, `strip.mjs` shows a move frame by frame, `falls.mjs` shows falls, `film.mjs` films the computer rider, and `clear.mjs` measures how far bike and body cut into each other in every position and move. After changing a position or a move, run `clear.mjs` and `npm test`: the tests have limits for overlap, limb speed, standing knee and grip contact. Each explains its arguments in the first line.
