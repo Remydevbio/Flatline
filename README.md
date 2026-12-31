@@ -35,6 +35,7 @@ npm run preview      # serves dist/ on http://localhost:5288
 | Whip the frame | R3 | G | Whip button |
 | Camera | D-pad | Drag with the mouse, C for distance | |
 | Pause | Options | Esc | Pause button |
+| Full screen | | Corner button (click) | Corner button |
 
 While rolling, a flick of the right stick goes straight into a trick: up for Hang Five, down for Peg Wheelie, left for Steamroller, right for the rear pegs.
 

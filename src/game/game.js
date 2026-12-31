@@ -1,6 +1,7 @@
 import { h } from '../ui/dom.js';
 import { Hud } from '../ui/hud.js';
 import { Screens } from '../ui/screens.js';
+import { full } from '../ui/full.js';
 import { Input } from '../input/input.js';
 import { Sound } from '../audio/audio.js';
 import { Cam } from '../render/cam.js';
@@ -15,7 +16,7 @@ const RUN = 100, idle = { lx: 0, ly: 0, rx: 0, ry: 0, l1: false, r1: false, l2: 
 /** Ties everything together: which mode runs, what the buttons do, what is shown and heard. */
 export class Game {
   constructor(engine, world, root) {
-    this.engine = engine; this.world = world; this.save = load(); this.sound = new Sound(); this.cam = new Cam(); this.fx = new Fx(world.scene); this.pad = h('div.surface'); root.append(this.pad); this.input = new Input(this.pad); this.hud = new Hud(this.input, this); this.screens = new Screens(this); root.append(this.hud.root, this.screens.root); this.state = 'home'; this.mode = 'show'; this.frames = 0; this.left = 0; this.acc = 0; this.told = {}; this.tipT = 0;
+    this.engine = engine; this.world = world; this.save = load(); this.sound = new Sound(); this.cam = new Cam(); this.fx = new Fx(world.scene); this.pad = h('div.surface'); root.append(this.pad); this.input = new Input(this.pad); this.hud = new Hud(this.input, this); this.screens = new Screens(this); this.notice = h('div.notice', { role: 'status' }); root.append(this.hud.root, this.screens.root, full.can && full.corner(() => this.wide()) || '', this.notice); full.watch(() => { this.leftFull = performance.now(); this.pause(); }); this.state = 'home'; this.mode = 'show'; this.frames = 0; this.left = 0; this.acc = 0; this.told = {}; this.tipT = 0;
     this.input.on.device = () => { this.hud.label(); document.documentElement.dataset.device = this.input.device; }; document.documentElement.dataset.device = this.input.device; this.input.on.pad = (b) => this._menuPad(b); this.input.on.key = (c, e) => this._key(c, e); const wake = () => { this.sound.wake(); }; for (const n of ['pointerdown', 'keydown', 'touchend']) addEventListener(n, wake); root.addEventListener('click', (e) => { if (e.target.closest?.('button')) this.sound.click(); });
     document.addEventListener('visibilitychange', () => { if (document.hidden) { if (this.state === 'ride') this.pause(); this.sound.ctx?.suspend(); } else this.sound.ctx?.resume(); }); for (const k of ['sound', 'music']) this.apply(k);
   }
@@ -27,9 +28,12 @@ export class Game {
   }
   pause() { if (this.state !== 'ride') return; this.state = 'pause'; this.input.active = false; this.input.clear(); this.hud.root.hidden = true; this.screens.pause(); }
   resume() { this.state = 'ride'; this.screens.hide(); this.hud.root.hidden = false; this.input.active = true; this.input.clear(); document.activeElement?.blur?.(); }
+  /** Full screen on or off, and a word when the browser refuses. */
+  async wide() { if (await full.toggle()) return; this.notice.textContent = this.input.device === 'pad' ? 'Browsers want a click, a tap or a key for full screen, not the gamepad.' : 'This page is not allowed to go full screen here.'; clearTimeout(this.noticeT); this.noticeT = setTimeout(() => { this.notice.textContent = ''; }, 4500); }
   apply(k) { const s = this.save.set; this.sound.vol = s.sound; this.sound.music = s.music; this.sound.levels(); if (this.r && k === 'help' && this.mode !== 'show') this.r.assist = this.mode === 'school' ? Math.max(HELP[s.help], 0.8) : HELP[s.help]; if (this.r && k === 'foot') { this.r.mirror = s.foot === 'right' ? -1 : 1; this.world.fresh(); } store(this.save); if (k === 'quality') { const lite = (q) => (q === 'auto' ? matchMedia('(pointer: coarse)').matches : q !== 'high'); if (lite(s.quality) !== this.engine.q.lite) location.reload(); else this.engine.setQuality(s.quality); } }
   _menuPad(b) { if (this.state === 'ride') return; const s = this.screens; if (b === 'x') document.activeElement?.click?.(); else if (b === 'o' || (b === 'start' && this.state === 'pause')) s.back?.(); else { const d = { up: [0, -1], mUp: [0, -1], down: [0, 1], mDown: [0, 1], left: [-1, 0], mLeft: [-1, 0], right: [1, 0], mRight: [1, 0] }[b]; if (d) s.move(...d); } }
-  _key(c, e) { if (c === 'Escape' || c === 'KeyP') { if (this.state === 'ride') this.pause(); else this.screens.back?.(); return; } if (this.state === 'ride') return; const d = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[c]; if (d && this.screens.open) { e.preventDefault(); this.screens.move(...d); } }
+  /** An Esc that ended full screen has paused already, so it must not also close the pause. */
+  _key(c, e) { if (c === 'Escape' || c === 'KeyP') { if (this.state === 'ride') this.pause(); else if (!(performance.now() - this.leftFull < 400)) this.screens.back?.(); return; } if (this.state === 'ride') return; const d = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[c]; if (d && this.screens.open) { e.preventDefault(); this.screens.move(...d); } }
   _say() { const l = this.lesson, s = l.now; if (s) this.hud.say(`${l.def.name}, step ${l.i + 1} of ${l.def.steps.length}`, s.say, l.part); }
   /** Buttons that were pressed since the last frame. */
   _press(i) {

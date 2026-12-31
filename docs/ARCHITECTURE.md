@@ -64,6 +64,10 @@ What keeps it alive and heavy:
 - Cost per picture at 60 Hz, measured in Node on a desktop: about 4 ms fine, 1.5 ms light.
 - `tests/cloth.test.mjs` rides 14 seconds with a jumping frame rate and checks stretch, tangles and depth in the body.
 
+## Full screen
+
+`ui/full.js` holds the corner button (menu, pause, riding) and the button in the menu. Both are left out where the browser offers no full screen, for example in a frame without that permission. The corner button gives up the focus after a click, otherwise Space would press it again instead of pedalling. Leaving with Esc or a phone's back gesture pauses the ride, because the browser keeps that Esc for itself.
+
 ## Models
 
 Run in this order with Blender 5.3 (`BLENDER=<path>`): `bike.py`, `rider_body.py`, `clothes.sh` (cloth simulation), `rider_finish.py` (skeleton, weights, export), `lite.py`. The body needs the MakeHuman asset packs in `.cache`. Pictures come from `tools/assets`.
