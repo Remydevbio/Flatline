@@ -86,7 +86,7 @@ The bike stands upside down in front of the rider, who stands on the front pegs 
 |---|---|---|---|
 | Circle | Cliffhanger | Cliffhanger | 0.8 |
 | Cross | Hang Five | Hang Five | 0.95 |
-| Square | Steamroller | Steamroller | 1.2 |
+| Square | Steamroller | Steamroller | 1.3 |
 | Triangle | Ride out | Ride | 1.2 |
 | R1 + Circle | Dump Truck | Dump Truck | 1.6 |
 

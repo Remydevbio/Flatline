@@ -31,3 +31,6 @@ test('bike and body stay out of each other, and wheels out of the floor', async 
   const { check, move, stand } = await import('../tools/dev/clear.mjs'), bad = []; for (const id of Object.keys(STANCES)) { const { r, p } = stand(id); for (let i = 0; i < 90; i++) p.update(r, 1 / 60); const c = check(p); if (c.cut > 5 || c.sink > 1 || c.elbow > 3 || c.wheel > 3) bad.push([id, c]); }
   for (const l of LINKS) { const c = move(l); if (c.cut > 11 || c.area > 3.5 || c.wheel > 6 || c.warea > 1.6 || c.dig > 1 || c.slip > 4 || c.sink > 3 || c.elbow > 14) bad.push([l.from, l.to, l.btn, c]); } assert.deepEqual(bad, []);
 });
+test('no arm goes into the chest or the head in any position', async () => {
+  const { armIn, stand } = await import('../tools/dev/clear.mjs'), bad = []; for (const id of Object.keys(STANCES)) { const { r, p } = stand(id); let most = -9; for (let i = 0; i < 90; i++) { p.update(r, 1 / 60); most = Math.max(most, armIn(p)); } if (most > 1.5) bad.push(`${id}: ${most.toFixed(1)} cm`); } assert.deepEqual(bad, []);
+});

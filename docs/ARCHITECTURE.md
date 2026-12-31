@@ -31,7 +31,7 @@ input  ->  Rider (rules, 120 steps a second)  ->  Pose (skeleton and bike parts)
 - The rider steps off on the other side, runs the speed out, turns back to the bike without losing sight of it, takes the bar, lifts the bike and gets on. All steps are planned first; feet stand still on the floor between them.
 - Losing speed with a hand on the grips is milder (`soft`): one foot down, and on again.
 - `events` holds the moments for sound, dust and rumble: `hit` for the bike, `step` for the feet.
-- `tests/fall.test.mjs` falls out of every trick and every move and checks limb speed, overlap, floor, turning, time and riding on. `tools/dev/falls.mjs` takes pictures of any fall.
+- `tests/fall.test.mjs` falls out of every trick and every move and checks limb speed, overlap, arms in the chest, floor, turning, time and riding on. `tools/dev/falls.mjs` takes pictures of any fall.
 
 ## Body
 
@@ -43,6 +43,7 @@ What keeps it alive and heavy:
 - Moves: the body loads before a move, sinks while the bike goes round, leads the turn, and gives in on landing (`_spring`).
 - Hands: a hand that keeps its grip pulls the body along, so it stays on the bike. When the body turns right round, or a move is marked `loose`, the hands let go on purpose and catch the bike again. Jumps last as long as gravity says.
 - Hands and feet change one after the other: a free limb goes first, one that will be free goes last.
+- Elbows know the ribs and the head (`_elbow`): of all directions round the line from shoulder to hand they take the one nearest to the usual one that is free, and go there the free way round. When a hand has to hold something on the far side, turn the torso in the position's data; no elbow angle helps then.
 - A foot that changes sides goes over the wheel or the top tube (`_over`) and never higher than the hips.
 - In a Decade the bars turn with the rider, so the hands stay on.
 - When the front wheel has to pass where the rider stands, the bike is laid over sideways (`lay`) and the body stays over the wheel.
