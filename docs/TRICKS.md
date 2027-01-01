@@ -38,7 +38,7 @@ Both feet on the rear pegs, both wheels down.
 |---|---|---|---|
 | Circle | Peg Wheelie | Peg Wheelie | 0.75 |
 | Cross | Megaspin | Megaspin | 0.95 |
-| Square | Lardyard | Lardyard | 1.3 |
+| Square | Lardyard | Lardyard | 1.47 |
 | Triangle | Back to pedals | Ride | 0.7 |
 | L3 | Bar Spin | Rear pegs | 0.62 |
 
@@ -55,7 +55,7 @@ One foot on a front peg, the other swings free behind for balance, back wheel up
 | Circle | Cliffhanger | Cliffhanger | 0.9 |
 | Triangle | Ride out | Ride | 0.95 |
 | R3 | Whiplash | Hang Five | 1.05 |
-| R1 + Cross | Karl Cruiser | Karl Cruiser | 1 |
+| R1 + Cross | Karl Cruiser | Karl Cruiser | 0.88 |
 | R1 + Circle | Switch to rear | Peg Wheelie | 1.35 |
 
 ### Steamroller (4/10)
@@ -66,7 +66,7 @@ The frame is swung round to the front, so the order is rider, bars, saddle, back
 |---|---|---|---|
 | Cross | Half Lash Back | Hang Five | 0.85 |
 | Circle | Bar Hop | Elephant Glide | 1 |
-| Square | Hitchhiker | Hitchhiker | 1.2 |
+| Square | Hitchhiker | Hitchhiker | 1.11 |
 | Triangle | Ride out | Ride | 1.15 |
 | R1 + Square | Backward Steamroller | Backward Steamroller | 1.2 |
 | R3 | Whiplash | Steamroller | 1.05 |
@@ -101,8 +101,8 @@ The rider stands between the bars and the saddle, with the frame in front: one h
 | Button | Move | Ends in | Seconds |
 |---|---|---|---|
 | Cross | Bar Hop | Steamroller | 1 |
-| Triangle | Ride out | Ride | 1.3 |
-| R3 | Whiplash | Elephant Glide | 1.05 |
+| Triangle | Ride out | Ride | 1.17 |
+| R3 | Whiplash | Elephant Glide | 1.52 |
 
 ### Karl Cruiser (5/10)
 
@@ -123,7 +123,7 @@ A tight backward spin on the front wheel. The rider stands behind the bars with 
 |---|---|---|---|
 | Cross | Karl Cruiser | Karl Cruiser | 0.95 |
 | Square | Backward Steamroller | Backward Steamroller | 1.05 |
-| Triangle | Ride out | Ride | 1.2 |
+| Triangle | Ride out | Ride | 1.17 |
 | R3 | Whiplash | McCircle | 1.05 |
 
 ### Cliffhanger (8/10)
@@ -133,10 +133,10 @@ Standing on both front pegs behind the bars, with the frame behind, no hands.
 | Button | Move | Ends in | Seconds |
 |---|---|---|---|
 | Cross | Hang Five | Hang Five | 0.75 |
-| Square | Hitchhiker | Hitchhiker | 1.3 |
+| Square | Hitchhiker | Hitchhiker | 1.54 |
 | Circle | Half Lash | Steamroller | 0.95 |
 | Triangle | Ride out | Ride | 1 |
-| R3 | Whiplash | Cliffhanger | 1.12 |
+| R3 | Whiplash | Cliffhanger | 1.29 |
 
 ## Back wheel tricks
 
@@ -163,7 +163,7 @@ A fast spin on the back wheel, both feet on one side.
 | Button | Move | Ends in | Seconds |
 |---|---|---|---|
 | Cross | Peg Wheelie | Peg Wheelie | 0.7 |
-| Circle | Time Machine | Time Machine | 1.1 |
+| Circle | Time Machine | Time Machine | 1.09 |
 | Square | Lardyard | Lardyard | 1.15 |
 | Triangle | Ride out | Ride | 0.95 |
 | L3 | Bar Spin | Megaspin | 0.62 |
@@ -186,7 +186,7 @@ Standing beside the back wheel, facing out, one hand on the bars.
 | Button | Move | Ends in | Seconds |
 |---|---|---|---|
 | Cross | Megaspin | Megaspin | 1.15 |
-| Circle | Dump Truck | Dump Truck | 1.1 |
+| Circle | Dump Truck | Dump Truck | 1.06 |
 | Triangle | Ride out | Ride | 1.2 |
 | L3 | Bar Spin | Lardyard | 0.65 |
 
@@ -198,9 +198,9 @@ Rolling forward on the back wheel with the bars turned round and the front wheel
 |---|---|---|---|
 | Cross | Peg Wheelie | Peg Wheelie | 1 |
 | Circle | Time Machine | Time Machine | 1 |
-| Square | Dump Truck | Dump Truck | 1.1 |
+| Square | Dump Truck | Dump Truck | 1.04 |
 | Triangle | Ride out | Ride | 1.25 |
-| L3 | Bar Spin | Death Truck | 0.7 |
+| L3 | Bar Spin | Death Truck | 0.72 |
 
 ### Dump Truck (8/10)
 
@@ -208,7 +208,7 @@ Standing on the rear pegs with the bike behind, one hand on the front wheel, rol
 
 | Button | Move | Ends in | Seconds |
 |---|---|---|---|
-| Cross | Lardyard | Lardyard | 1.75 |
-| Circle | Peg Wheelie | Peg Wheelie | 1.2 |
+| Cross | Megaspin | Megaspin | 1.45 |
+| Circle | Peg Wheelie | Peg Wheelie | 1.6 |
 | Square | Death Truck | Death Truck | 1.1 |
-| Triangle | Ride out | Ride | 1.6 |
+| Triangle | Ride out | Ride | 1.74 |

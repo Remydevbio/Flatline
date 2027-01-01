@@ -8,7 +8,7 @@ You control the body, not the trick. The left stick is your weight, the right st
 
 - **Session**: ride as you like, no clock.
 - **Contest**: 100 seconds, three judges, seven made-up rivals.
-- **School**: 16 short lessons, from rolling to a full line.
+- **School**: 17 short lessons, from rolling to a full line.
 
 ## Start
 

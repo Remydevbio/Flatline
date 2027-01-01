@@ -69,7 +69,7 @@ export class Rider {
   }
   /** Changes the wheel that carries the bike. Both are on the floor at this moment, so nothing jumps. */
   swap(to) {
-    if (this.sup === to) return; const s = to === 'F' ? 1 : -1, h = this.way; this.x += sin(h) * WB * s; this.z += cos(h) * WB * s; this.sup = to; this.emit('touch', { wheel: to });
+    if (this.sup === to) return; const s = to === 'F' ? 1 : -1, h = this.way; this.x += sin(h) * WB * s; this.z += cos(h) * WB * s; if (to === 'F') this.h += this.steer; /* from now on the heading is that of the fork: in a curve it points elsewhere than the frame */ this.sup = to; this.emit('touch', { wheel: to });
   }
   /** One step. i: { lx, ly, rx, ry, l1, r1, l2, r2 } with sticks from -1 to 1 (up and right positive). */
   step(i, dt = DT) {
@@ -78,7 +78,7 @@ export class Rider {
     const S = this.stance, M = this.mirror, mix = this.link ? ease(this.part) : 1, L = this.link, B = L ? STANCES[L.to] : S, diff = S.diff + ((B.diff || 0) - S.diff) * mix, one = L ? (S.diff > 0 ? 1 - mix : 0) + (B.diff > 0 ? mix : 0) : S.diff > 0 ? 1 : 0;
     this.one = one; this._speed(i, dt, S, B, mix); this._turn(i, dt, S, B, mix, one, M); this._balance(i, dt, S, B, mix, one, diff);
     const d = this.v * dt, way = this.way; this.x += sin(way) * d; this.z += cos(way) * d; this.h += this.w * dt; this.roll[this.sup] += d / 0.246; if (one < 0.5) this.roll[this.sup === 'F' ? 'R' : 'F'] += d / 0.246; else { const k = this.sup === 'F' ? 'R' : 'F'; this.spare = damp(this.spare ?? 0, 0, 0.5, dt); this.roll[k] += this.spare * dt; } if (one < 0.5) this.spare = this.v / 0.246;
-    if (L && this.id === 'ride') this.crank = damp(this.crank, Math.round(this.crank / PI) * PI, 16, dt); // the pedals come level before anything else
+    if (L && this.id === 'ride') this.crank += clamp(damp(this.crank, Math.round(this.crank / PI) * PI, 16, dt) - this.crank, -7 * dt, 7 * dt); // the pedals come level before anything else, as fast as feet can follow
     this._edge(); if (L) { this.t += dt; this._during(L); if (this.t >= L.time) this._land(L); } else this._score(dt, S);
     this.off[0] = damp(this.off[0], i.l1 && !this.l1used && one > 0.6 && !L ? 1 : 0, 9, dt); this.off[1] = damp(this.off[1], i.r1 && this.r1held > 0.28 && one > 0.6 && !L ? 1 : 0, 9, dt); this.r1held = i.r1 ? (this.r1held ?? 0) + dt : 0;
   }

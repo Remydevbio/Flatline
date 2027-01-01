@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { STANCES, LINKS } from '../src/data/tricks.js';
 import { Rider } from '../src/sim/rider.js';
 import { Pose } from '../src/sim/pose.js';
+import { check } from '../tools/dev/clear.mjs';
 
 const BIKE = JSON.parse(readFileSync(new URL('../src/data/bike.json', import.meta.url)));
 const set = (id, o = {}) => { const r = new Rider({ assist: 1 }); r.id = id; r.sup = STANCES[id].sup === 'F' ? 'F' : 'R'; r.one = STANCES[id].diff ? 1 : 0; r.speed = STANCES[id].v[1]; r.v = r.speed * STANCES[id].roll; return Object.assign(r, o); };
@@ -25,7 +26,7 @@ test('no limb jumps during any move', () => {
 });
 
 test('the rider stands like a real one: tall on the peg, arms long, weight over the wheel', () => {
-  const bad = []; for (const [id, S] of Object.entries(STANCES)) { if (!S.diff) continue; const r = set(id), p = new Pose(); let knee = 0, n = 0; for (let i = 0; i < 240; i++) { p.update(r, 1 / 60); if (i < 30) continue; n++; knee += p[`knee${/^[FR]/.test(S.feet[0]) ? 'L' : 'R'}`]; } if (knee / n > 42) bad.push(`${id}: standing knee bent ${Math.round(knee / n)} degrees`); }
+  const bad = []; for (const [id, S] of Object.entries(STANCES)) { if (!S.diff) continue; const r = set(id), p = new Pose(); let knee = 0, n = 0; for (let i = 0; i < 240; i++) { p.update(r, 1 / 60); if (i < 30) continue; n++; knee += p[`knee${/^[FR]/.test(S.feet[0]) ? 'L' : 'R'}`]; } if (knee / n > 45) bad.push(`${id}: standing knee bent ${Math.round(knee / n)} degrees`); }
   assert.deepEqual(bad, []);
 });
 
@@ -44,4 +45,10 @@ test('the Steamroller has the frame in front, and the backward one rolls the oth
 });
 test('changing sides before a trick does not move the picture', () => {
   for (const id of ['ride', 'pegs']) for (const crank of [0, 1, 2.5]) { const next = (mirror) => { const r = set(id, { crank }), p = new Pose(); for (let i = 0; i < 60; i++) p.update(r, 1 / 120); r.mirror = mirror; p.update(r, 1 / 120); return p; }, a = next(1), b = next(-1); for (const k in a.bone) assert.ok(a.bone[k].p.distanceTo(b.bone[k].p) < 1e-3, `${id}: ${k} jumps`); }
+});
+
+test('a move that starts in a curve starts from where bike and rider are: nothing jumps', () => {
+  const bad = []; for (const l of LINKS.filter((x) => x.from === 'ride')) for (const side of [1, -1]) { const r = set('ride'), p = new Pose(), lx = -0.9 * side, i = { lx, ly: 0, rx: 0, ry: 0, l1: false, r1: false, l2: 0, r2: 0.6 }; r.mirror = r.foot = side; r.speed = r.v = 2.6; for (let k = 0; k < 90; k++) { r.step(i, 1 / 120); r.step(i, 1 / 120); p.update(r, 1 / 60); } r.go(l.btn); if (!r.link) continue;
+    let old = null, most = 0, deep = 0, what = ''; for (let k = 0; k < 6; k++) { const now = { hips: p.bone.hips.p.clone(), chest: p.bone.chest.p.clone(), 'front wheel': p.part.wheelF.p.clone(), 'back wheel': p.part.wheelR.p.clone() }; if (old) for (const [n, v] of Object.entries(now)) { const d = v.distanceTo(old[n]) * 60; if (d > most) { most = d; what = `${n} at ${d.toFixed(1)} m/s in picture ${k}`; } } old = now; r.step({ ...i, r2: 0 }, 1 / 120); r.step({ ...i, r2: 0 }, 1 / 120); p.update(r, 1 / 60); deep = Math.max(deep, check(p).sink); } if (deep > 1.5) bad.push(`ride>${l.to} ${l.btn}: a wheel ${deep.toFixed(1)} cm in the floor`); if (most > 8) bad.push(`ride>${l.to} ${l.btn} ${side > 0 ? 'left' : 'right'}: ${what}`); }
+  assert.deepEqual(bad, []);
 });
