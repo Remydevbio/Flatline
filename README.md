@@ -32,7 +32,7 @@ Every push to `main` is tested, built and put on GitHub Pages (`.github/workflow
 | Swing the bars, tip the bike | Right stick | Arrow keys | Right thumb, in the free middle |
 | Pedal; push or scuff in a trick | R2 | Space | Push |
 | Brake; pull in and spin faster in a trick | L2 | Shift | Tuck |
-| Let go with the left hand | L1 | Q | L1 |
+| Before a trick: your other side. In a trick: let go with the left hand | L1 | Q | L1 |
 | More moves; let go with the right hand | R1 | E | R1 |
 | The four moves shown on the screen | Cross, Circle, Square, Triangle | K, L, J, I | The four round buttons |
 | Throw the bars; press again to catch | L3 | F | Bar button |
@@ -42,6 +42,8 @@ Every push to `main` is tested, built and put on GitHub Pages (`.github/workflow
 | Full screen | | Corner button (click) | Corner button |
 
 While rolling, a flick of the right stick goes straight into a trick: up for Hang Five, down for Peg Wheelie, left for Steamroller, right for the rear pegs.
+
+**Left and right.** A trick goes round the way you are turning when you start it: lean left and it goes left, with the other foot on the peg. Ride straight on and it is your usual side (Settings). Hold L1 for the opposite one. Your other side counts as "Switch": a trick of its own, worth a little more.
 
 **Scoring.** Every new trick in a line raises the multiplier. Points only count once you ride out (Triangle). Put a foot down first and they are gone. Doing the same trick again is worth less each time.
 

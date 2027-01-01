@@ -44,7 +44,7 @@ export class Tube {
     const reach = (this.R ??= new Float64Array(hit.length)); for (let k = 0; k < hit.length; k++) { const a = hit0[k], b = hit[k]; reach[k] = min(0.4, max(hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), hypot(b[3] - a[3], b[4] - a[4], b[5] - a[5]))); }
     const H = hit.length; for (let i = first; i < n; i++) { let bits = 0; const x = t[i * 3], y = t[i * 3 + 1], z = t[i * 3 + 2], X = p[i * 3], Y = p[i * 3 + 1], Z = p[i * 3 + 2]; for (let k = 0; k < H; k++) { const c = hit[k], r = max(c[6], c[7]) + extra[k] + 0.07 + reach[k]; if (gap2(c, x, y, z) < r * r || gap2(c, X, Y, Z) < r * r) bits |= 1 << k; } near[i] = bits; }
     const push = 0.6 * f.air / f.weight, mu = f.rub, L = (this.L ??= hit.map(() => new Float64Array(8))), ar = 1 / (f.round * h * h), ad = 1 / (f.down * h * h), as = 1 / (f.skew * h * h), ab = 1 / (f.bend * h * h);
-    for (let q = 1; q <= sub; q++) {
+    const every = 2 ** H - 1; for (let q = 1; q <= sub; q++) {
       const g = q / sub, back = (q - 1) / sub, keep = q > 1 ? calm : calm * change; // the last step may have had another length
       for (let i = 0; i < first * 3; i++) { o[i] = p[i]; p[i] = s[i] + (t[i] - s[i]) * g; }
       for (let i = first, j = first * 3; i < n; i++, j += 3) {
@@ -57,7 +57,7 @@ export class Tube {
         const tx = s[j] + (t[j] - s[j]) * g, ty = s[j + 1] + (t[j + 1] - s[j + 1]) * g, tz = s[j + 2] + (t[j + 2] - s[j + 2]) * g; let dx = p[j] - tx, dy = p[j + 1] - ty, dz = p[j + 2] - tz; const d2 = dx * dx + dy * dy + dz * dz, m = lim[i]; if (d2 > m * m) { const k = m / sqrt(d2), x = tx + dx * k, y = ty + dy * k, z = tz + dz * k; o[j] += x - p[j]; o[j + 1] += y - p[j + 1]; o[j + 2] += z - p[j + 2]; p[j] = x; p[j + 1] = y; p[j + 2] = z; }
         { const nx = nb[j], ny = nb[j + 1], nz = nb[j + 2], deep = (tx - p[j]) * nx + (ty - p[j + 1]) * ny + (tz - p[j + 2]) * nz - stop[i]; if (deep > 0) { const x = nx * deep, y = ny * deep, z = nz * deep; p[j] += x; p[j + 1] += y; p[j + 2] += z; o[j] += x; o[j + 1] += y; o[j + 2] += z; } } // never through the body to its other side
         if (rise) { const up = (p[j] - tx) * axis[0] + (p[j + 1] - ty) * axis[1] + (p[j + 2] - tz) * axis[2] - rise[i]; if (up > 0) { const k = up * 0.3; p[j] -= axis[0] * k; p[j + 1] -= axis[1] * k; p[j + 2] -= axis[2] * k; o[j] -= axis[0] * k; o[j + 1] -= axis[1] * k; o[j + 2] -= axis[2] * k; } }
-        let held = 0; for (let bits = near[i], k = 0; bits; bits >>>= 1, k++) {
+        let held = 0; for (let bits = q === sub ? every : near[i], k = 0; bits; bits >>>= 1, k++) { // the last step looks at every part: a hem can fly further in a long picture than the list of near ones covers
           if (!(bits & 1)) continue; const c = L[k], ex = c[3] - c[0], ey = c[4] - c[1], ez = c[5] - c[2], u = clamp(((p[j] - c[0]) * ex + (p[j + 1] - c[1]) * ey + (p[j + 2] - c[2]) * ez) / (ex * ex + ey * ey + ez * ez + 1e-12), 0, 1), r = c[6] + (c[7] - c[6]) * u; dx = p[j] - c[0] - ex * u; dy = p[j + 1] - c[1] - ey * u; dz = p[j + 2] - c[2] - ez * u; const e2 = dx * dx + dy * dy + dz * dz; if (e2 >= r * r || e2 < 1e-12) continue;
           const e = sqrt(e2), deep = r - e, nx = dx / e, ny = dy / e, nz = dz / e; p[j] += nx * deep; p[j + 1] += ny * deep; p[j + 2] += nz * deep;
           // the body carries the cloth along: friction against the motion of the part it lies on

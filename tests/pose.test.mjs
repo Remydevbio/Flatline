@@ -1,9 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { STANCES, LINKS } from '../src/data/tricks.js';
 import { Rider } from '../src/sim/rider.js';
 import { Pose } from '../src/sim/pose.js';
 
+const BIKE = JSON.parse(readFileSync(new URL('../src/data/bike.json', import.meta.url)));
 const set = (id, o = {}) => { const r = new Rider({ assist: 1 }); r.id = id; r.sup = STANCES[id].sup === 'F' ? 'F' : 'R'; r.one = STANCES[id].diff ? 1 : 0; r.speed = STANCES[id].v[1]; r.v = r.speed * STANCES[id].roll; return Object.assign(r, o); };
 const finite = (p) => { for (const [k, b] of Object.entries({ ...p.bone, ...p.part })) for (const v of [b.p.x, b.p.y, b.p.z, b.q.x, b.q.y, b.q.z, b.q.w]) assert.ok(Number.isFinite(v), `${k} is not a number`); };
 for (const mirror of [1, -1]) test(`every position can be held (${mirror > 0 ? 'regular' : 'mirrored'})`, () => {
@@ -15,7 +17,7 @@ test('a foot on the tyre moves with the wheel, never against it', () => {
   const bad = []; let n = 0; const feet = (id) => STANCES[id].feet.findIndex((f) => f === 'TF' || f === 'TR'); const along = (r, p, i) => { const w = p.part[r.sup === 'F' ? 'wheelF' : 'wheelR'].p, f = p.want[`foot${'LR'[i]}`].p; return (f.x - w.x) * Math.sin(r.way) + (f.z - w.z) * Math.cos(r.way); };
   for (const l of LINKS) { if (STANCES[l.from].roll === STANCES[l.to].roll) continue; const r = set(l.from), p = new Pose(); for (let i = 0; i < 30; i++) p.update(r, 1 / 60); r.go(l.btn); const i = Math.max(feet(l.from), feet(l.to)), at = i < 0 ? 1 : i; let old = null, with_ = 0, against = 0, off = 0; while (r.link) { r.a = r.b = r.ad = r.bd = 0; r.step({}, 1 / 120); r.step({}, 1 / 120); p.update(r, 1 / 60); const R = r.rev; if (!R || !R.pushing || R.d > 0.16) { old = null; continue; } const x = along(r, p, at), w = p.part[r.sup === 'F' ? 'wheelF' : 'wheelR'].p; if (Math.abs(p.want[`foot${'LR'[at]}`].p.distanceTo(w) - 0.254) > 0.03) off++; if (old !== null && Math.abs(x - old) > 2e-4) { if ((x - old) * R.to > 0) with_++; else against++; } old = x; }
     n++; if (against > 1 || with_ < 4) bad.push(`${l.from}>${l.to}: ${with_} pictures with the wheel, ${against} against`); if (off > 1) bad.push(`${l.from}>${l.to}: foot off the tyre in ${off} pictures of the push`); }
-  assert.deepEqual(bad, []); assert.equal(n, 18);
+  assert.deepEqual(bad, []); assert.equal(n, 19);
 });
 test('no limb jumps during any move', () => {
   const bad = []; for (const L of LINKS) { const r = set(L.from, { assist: 1 }); const p = new Pose(); for (let i = 0; i < 30; i++) p.update(r, 1 / 60); assert.ok(r.go(L.btn), `${L.from} ${L.btn}`); let old = null, worst = [0, '']; const n = Math.ceil(L.time * 60) + 12; r.seed = 3; for (let i = 0; i < n; i++) { r.step({}, 1 / 120); r.step({}, 1 / 120); if (r.down) break; p.update(r, 1 / 60); finite(p); const now = Object.fromEntries(['hips', 'chest', 'head', 'handL', 'handR', 'footL', 'footR', 'shinL', 'shinR', 'foreL', 'foreR'].map((k) => [k, p.bone[k].p.clone()])); now.wheelF = p.part.wheelF.p.clone(); now.wheelR = p.part.wheelR.p.clone(); if (old) for (const k in now) { const d = now[k].distanceTo(old[k]) * 60; if (d > worst[0]) worst = [d, `${k} at ${(i / n).toFixed(2)}`]; } old = now; } if (worst[0] > 14) bad.push(`${L.from}>${L.to} ${L.btn}: ${worst[1]} moves at ${worst[0].toFixed(1)} m/s`); }
@@ -33,4 +35,13 @@ test('bike and body stay out of each other, and wheels out of the floor', async 
 });
 test('no arm goes into the chest or the head in any position', async () => {
   const { armIn, stand } = await import('../tools/dev/clear.mjs'), bad = []; for (const id of Object.keys(STANCES)) { const { r, p } = stand(id); let most = -9; for (let i = 0; i < 90; i++) { p.update(r, 1 / 60); most = Math.max(most, armIn(p)); } if (most > 1.5) bad.push(`${id}: ${most.toFixed(1)} cm`); } assert.deepEqual(bad, []);
+});
+test('in the Steamrollers, the Hang Five and the McCircle both legs stay behind the bars, in the Elephant Glide in front', () => {
+  for (const mirror of [1, -1]) for (const [id, way] of [['hang5', 1], ['steam', 1], ['backsteam', 1], ['circle', 1], ['karl', 1], ['elephant', -1]]) { const r = set(id, { mirror }), p = new Pose(); for (let i = 0; i < 240; i++) { p.update(r, 1 / 60); if (i < 30) continue; const st = p.part.steer, inv = st.q.clone().invert(), z = (v) => v.clone().sub(st.p).applyQuaternion(inv).z, grip = BIKE.stem[2] - 0.893; for (const s of 'LR') { const a = p.bone[`thigh${s}`].p, b = p.bone[`shin${s}`].p, mid = a.clone().lerp(b, 0.5); assert.ok((grip - z(mid)) * way > 0.01, `${id}: thigh ${s} on the wrong side of the bars`); } } }
+});
+test('the Steamroller has the frame in front, and the backward one rolls the other way', () => {
+  for (const id of ['steam', 'backsteam']) { const r = set(id), p = new Pose(); for (let i = 0; i < 60; i++) p.update(r, 1 / 60); const face = p.qb ? [Math.sin(r.h), Math.cos(r.h)] : null, w = p.part.wheelF.p, hips = p.bone.hips.p, along = (v) => (v.x - w.x) * face[0] + (v.z - w.z) * face[1]; assert.ok(along(hips) < -0.03 && along(p.part.wheelR.p) > 0.6, `${id}: order is not rider, bars, back wheel`); assert.equal(Math.sign(r.v), id === 'steam' ? 1 : -1); }
+});
+test('changing sides before a trick does not move the picture', () => {
+  for (const id of ['ride', 'pegs']) for (const crank of [0, 1, 2.5]) { const next = (mirror) => { const r = set(id, { crank }), p = new Pose(); for (let i = 0; i < 60; i++) p.update(r, 1 / 120); r.mirror = mirror; p.update(r, 1 / 120); return p; }, a = next(1), b = next(-1); for (const k in a.bone) assert.ok(a.bone[k].p.distanceTo(b.bone[k].p) < 1e-3, `${id}: ${k} jumps`); }
 });

@@ -12,7 +12,7 @@ export class Lesson {
       case 'roll': this.v = r.speed > 1.8 ? this.v + dt : this.v; break;
       case 'turn': this.v += Math.abs(r.w * dt) / (2 * Math.PI); break;
       case 'stop': return r.speed < 0.15 ? this._next() : false;
-      case 'enter': return on && r.id === s.id ? this._next() : false;
+      case 'enter': return on && r.id === s.id && (!s.way || Math.sign(r.stance.turn * r.mirror) === s.way) && (!s.other || r.switched) ? this._next() : false;
       case 'hold': this.v = on ? this.v + dt : 0; break;
       case 'spin': this.v = !r.link && r.stance.diff ? this.v + Math.abs(r.w * dt) / (2 * Math.PI) : 0; break;
       case 'fast': this.v = Math.abs(r.w) / (2 * Math.PI); break;

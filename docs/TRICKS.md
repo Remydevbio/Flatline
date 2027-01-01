@@ -8,6 +8,10 @@ Flatland is the BMX discipline without ramps: a flat floor, a short bike with pe
 
 The positions here were set up from slowed-down how-to clips and contest runs. Difficulty is the game's own scale.
 
+## Left and right
+
+Every trick exists on both sides. It goes round the way the bike is turning when it starts, and the foot on the peg follows from that. Straight on, it is the side chosen in the settings. Holding L1 takes the opposite one. The side stays until the next ride out. On the side that is not your own a trick is called "Switch", counts as a trick of its own and is worth 15 % more.
+
 ## Both wheels on the floor
 
 ### Ride
@@ -47,7 +51,7 @@ One foot on a front peg, the other swings free behind for balance, back wheel up
 | Button | Move | Ends in | Seconds |
 |---|---|---|---|
 | Cross | Half Lash | Steamroller | 0.85 |
-| Square | Hitchhiker | Hitchhiker | 1.05 |
+| Square | Hitchhiker | Hitchhiker | 1.3 |
 | Circle | Cliffhanger | Cliffhanger | 0.9 |
 | Triangle | Ride out | Ride | 0.95 |
 | R3 | Whiplash | Hang Five | 1.05 |
@@ -56,26 +60,27 @@ One foot on a front peg, the other swings free behind for balance, back wheel up
 
 ### Steamroller (4/10)
 
-The frame is swung round to the front. One foot on the front peg, one hand on the seat, rolling forward.
+The frame is swung round to the front, so the order is rider, bars, saddle, back wheel. One foot on the front peg, both legs behind the bars, one hand on the grip and one on the saddle, the free leg back, rolling forward.
 
 | Button | Move | Ends in | Seconds |
 |---|---|---|---|
 | Cross | Half Lash Back | Hang Five | 0.85 |
-| Circle | Elephant Glide | Elephant Glide | 0.7 |
-| Square | Hitchhiker | Hitchhiker | 1.35 |
+| Circle | Bar Hop | Elephant Glide | 1 |
+| Square | Hitchhiker | Hitchhiker | 1.2 |
 | Triangle | Ride out | Ride | 1.15 |
+| R1 + Square | Backward Steamroller | Backward Steamroller | 1.2 |
 | R3 | Whiplash | Steamroller | 1.05 |
-| R1 + Circle | Time Machine | Time Machine | 1.5 |
 
 ### Backward Steamroller (6/10)
 
-Steamroller while rolling backward.
+The Steamroller position, legs behind the bars and frame in front, but rolling the other way: back first. The foot brakes the wheel, it stands for a moment, and a push on the tyre sends it back.
 
 | Button | Move | Ends in | Seconds |
 |---|---|---|---|
 | Cross | Karl Cruiser | Karl Cruiser | 1.05 |
 | Circle | McCircle | McCircle | 1.25 |
 | Triangle | Ride out | Ride | 1.3 |
+| R1 + Square | Steamroller | Steamroller | 1.2 |
 | R3 | Whiplash | Backward Steamroller | 1.05 |
 
 ### Hitchhiker (7/10)
@@ -84,27 +89,24 @@ The bike stands upside down in front of the rider, who stands on the front pegs 
 
 | Button | Move | Ends in | Seconds |
 |---|---|---|---|
-| Circle | Cliffhanger | Cliffhanger | 0.8 |
-| Cross | Hang Five | Hang Five | 0.95 |
-| Square | Steamroller | Steamroller | 1.3 |
-| Triangle | Ride out | Ride | 1.2 |
-| R1 + Circle | Dump Truck | Dump Truck | 1.6 |
+| Circle | Cliffhanger | Cliffhanger | 1.3 |
+| Cross | Hang Five | Hang Five | 1.25 |
+| Square | Steamroller | Steamroller | 1.2 |
+| Triangle | Ride out | Ride | 1.45 |
 
 ### Elephant Glide (5/10)
 
-Steamroller with the body turned sideways to the frame, one hand on the bars and one on the seat.
+The rider stands between the bars and the saddle, with the frame in front: one hand reaches back to the grip, the other holds the saddle, and a foot scuffs the front tyre. The way in and out is a hop over the bars.
 
 | Button | Move | Ends in | Seconds |
 |---|---|---|---|
-| Cross | Steamroller | Steamroller | 0.7 |
-| Circle | McCircle | McCircle | 1 |
-| Square | Hitchhiker | Hitchhiker | 1.1 |
-| Triangle | Ride out | Ride | 1.15 |
+| Cross | Bar Hop | Steamroller | 1 |
+| Triangle | Ride out | Ride | 1.3 |
 | R3 | Whiplash | Elephant Glide | 1.05 |
 
 ### Karl Cruiser (5/10)
 
-Rolling backward on the front wheel, one hand on the bars and one on the seat behind.
+Rolling backward on the front wheel, standing between bars and saddle, one hand on the grip and one on the saddle.
 
 | Button | Move | Ends in | Seconds |
 |---|---|---|---|
@@ -115,7 +117,7 @@ Rolling backward on the front wheel, one hand on the bars and one on the seat be
 
 ### McCircle (6/10)
 
-A tight backward spin on the front wheel with the frame held close.
+A tight backward spin on the front wheel. The rider stands behind the bars with both hands on the grips, the frame points away to the side.
 
 | Button | Move | Ends in | Seconds |
 |---|---|---|---|
@@ -126,12 +128,12 @@ A tight backward spin on the front wheel with the frame held close.
 
 ### Cliffhanger (8/10)
 
-Standing on both front pegs with the frame between the legs, no hands.
+Standing on both front pegs behind the bars, with the frame behind, no hands.
 
 | Button | Move | Ends in | Seconds |
 |---|---|---|---|
 | Cross | Hang Five | Hang Five | 0.75 |
-| Square | Hitchhiker | Hitchhiker | 0.8 |
+| Square | Hitchhiker | Hitchhiker | 1.3 |
 | Circle | Half Lash | Steamroller | 0.95 |
 | Triangle | Ride out | Ride | 1 |
 | R3 | Whiplash | Cliffhanger | 1.12 |
@@ -190,7 +192,7 @@ Standing beside the back wheel, facing out, one hand on the bars.
 
 ### Death Truck (7/10)
 
-Rolling backward on the back wheel in front of the bars.
+Rolling forward on the back wheel with the bars turned round and the front wheel up at the chest.
 
 | Button | Move | Ends in | Seconds |
 |---|---|---|---|
@@ -202,7 +204,7 @@ Rolling backward on the back wheel in front of the bars.
 
 ### Dump Truck (8/10)
 
-Standing on the rear pegs with the bike behind, one hand on the front wheel, rolling backward.
+Standing on the rear pegs with the bike behind, one hand on the front wheel, rolling forward.
 
 | Button | Move | Ends in | Seconds |
 |---|---|---|---|

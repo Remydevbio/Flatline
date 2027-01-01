@@ -18,6 +18,7 @@ input  ->  Rider (rules, 120 steps a second)  ->  Pose (skeleton and bike parts)
 
 - A **position** says which wheel is down, how the bike is tilted, where hips, feet and hands belong and how fast it wants to roll. A **link** is a button that leads from one position to another, with its duration, points and extra turns.
 - Balance is an unstable pendulum in two directions (`a` along the wheel, `b` sideways). The left stick pushes against it. Balance help adds a damped correction, cubed so that lower settings really are harder. Beyond 1 the rider steps off.
+- Left and right: positions are written for a rider who stands on the left foot, `mirror` turns everything round. It is chosen in `sideOf` when a trick starts from both wheels and stays until the ride out: the way the bike is turning (`lead`), else the usual side (`foot`, Settings); L1 held takes the opposite. `named` puts "Switch" in front of a trick on the side that is not the usual one; it counts as a trick of its own.
 - Speed drains in every trick. A push on the beat (0.62 s) gives the most. Pulling in (L2) makes the spin faster, as with a figure skater.
 - Buttons pressed during a move are kept and used when it ends.
 - **Moves into the other direction** (`reversal` in `rider.js`, 18 links): nothing changes direction by itself. The wheel is braked, stands for a moment, and is pushed off again by a foot on the tyre. The faster the bike comes in, the longer the braking takes, so such a move can last longer than the time in `tricks.js`. A push (R2) during the push-off gives 20 % more speed. `_turnback` and `_rub` in `pose.js` keep the foot on the tyre and move it with the wheel, never against it.
@@ -47,6 +48,8 @@ What keeps it alive and heavy:
 - A foot that changes sides goes over the wheel or the top tube (`_over`) and never higher than the hips.
 - In a Decade the bars turn with the rider, so the hands stay on.
 - When the front wheel has to pass where the rider stands, the bike is laid over sideways (`lay`) and the body stays over the wheel.
+- No limb may go through the bike. `tools/dev/through.mjs` treats legs, arms and trunk as sticks and the bike as tubes, and reports every time one goes through the other during a move. `kickL/R` and `reachL/R` lead a foot or hand around what is in the way, `vault` takes both legs over the bars, `splay` turns the knee of a braking leg outwards past them. A foot that brakes or pushes the tyre stays on it: nothing else moves it meanwhile.
+- A knee does not fold further than about 145 degrees (`_fold`). A foot on its way past the hip goes round it.
 
 ## Picture
 
