@@ -80,11 +80,15 @@ What keeps it alive and heavy:
 
 | Level | Models | Extras |
 |---|---|---|
-| High | full: rider 210k, bike about 185k triangles | motion blur, contact shadows, glow, 4x smoothing |
+| Ultra | full | as High, with up to 3 times the pixels and finer contact shadows |
+| High | full: rider 210k, bike about 185k triangles | contact shadows, glow, 4x smoothing, mirrors on floors inside |
 | Medium | light: rider 65k, bike about 55k | glow, simple smoothing |
 | Low | light | fewer pixels, smaller shadows |
 
-`Auto` starts at High on computers and Medium on phones, and steps down when frames take too long.
+- `Auto` tests the device at the first start, behind the loading screen (`render/tune.js`), and keeps the result in the save, one for each engine. The test draws as fast as it can: a phone's chip runs slowly while little is asked of it, so the time of an easy picture at 60 a second says nothing. Later it only steps down, when frames take too long. On a phone `Auto` always uses the light models. If the device gives up during the test, the next start takes the step before.
+- On a fast screen `Auto` draws every picture only if at least High fits into that time, otherwise a steady 60. Irregular pictures look worse than fewer.
+- A page can choose between WebGPU and WebGL 2, not what they run on. `render/gpu.js` reads what the browser took. WebGL tells it in its name. Chrome's WebGPU only tells with a developer switch; on Android the full WebGPU needs Vulkan, so that is inferred and marked as such.
+- Motion blur is off unless wanted. It smears a fixed time (`EXPOSURE`), not a share of the time between two pictures, and a point never picks up what is nearer and stands still. The first version did both: on a phone at 20 pictures a second rider and bike had eight ghosts.
 
 ## Clothes
 

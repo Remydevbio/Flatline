@@ -18,7 +18,7 @@ class Shown {
 }
 /** Everything you see: place, bike, rider. */
 export class World {
-  constructor(engine) { this.engine = engine; this.camera = new THREE.PerspectiveCamera(34, 16 / 9, 0.08, 6000); this.pose = new Pose(); this.shown = new Shown(); this.half = false; this.built = {}; this.movers = []; engine.onquality = (q) => { if (q !== 'high') for (const p of Object.values(this.built)) p.then((x) => x.plain?.()); }; }
+  constructor(engine) { this.engine = engine; this.camera = new THREE.PerspectiveCamera(34, 16 / 9, 0.08, 6000); this.pose = new Pose(); this.shown = new Shown(); this.half = false; this.built = {}; this.movers = []; engine.onquality = () => { if (!engine.q.mirror) for (const p of Object.values(this.built)) p.then((x) => x.plain?.()); }; }
   /** build: the parts on the bike, see data/shop.js. */
   async build(tell = () => {}, first = 'plaza', build) {
     const { engine } = this; setTexLimit(engine.q.tex); this.bike = new Bike(); this.rider = new RiderMesh(); await Promise.all([this.bike.load(engine.q, build).then(() => tell(0.3)), this.rider.load(engine.q).then(() => tell(0.5))]); this.movers.push(this.bike.group, this.rider.group); await this.go(Object.hasOwn(PLACES, first) ? first : 'plaza').catch((e) => { if (first === 'plaza') throw e; console.warn(e); return this.go('plaza'); }); tell(0.9);

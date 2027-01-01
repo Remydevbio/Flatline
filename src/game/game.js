@@ -12,7 +12,9 @@ import { judge } from '../sim/judges.js';
 import { Lesson } from '../sim/school.js';
 import { HELP, load, store } from './save.js';
 import { SLOTS, built, changes } from '../data/shop.js';
+import { isLite } from '../render/engine.js';
 
+const keep = (k, v) => { try { sessionStorage.setItem(k, v); } catch { /* no storage here */ } }; // for the next start of the page
 const RUN = 100, idle = { lx: 0, ly: 0, rx: 0, ry: 0, l1: false, r1: false, l2: 0, r2: 0 };
 /** Ties everything together: which mode runs, what the buttons do, what is shown and heard. */
 export class Game {
@@ -52,7 +54,11 @@ export class Game {
   resume() { this.state = 'ride'; this.screens.hide(); this.hud.root.hidden = false; this.input.active = true; this.input.clear(); document.activeElement?.blur?.(); }
   /** Full screen on or off, and a word when the browser refuses. */
   async wide() { if (await full.toggle()) return; this._note(this.input.device === 'pad' ? 'Browsers want a click, a tap or a key for full screen, not the gamepad.' : 'This page is not allowed to go full screen here.'); }
-  apply(k) { const s = this.save.set; this.sound.vol = s.sound; this.sound.music = s.music; this.sound.levels(); if (this.r && k === 'help' && this.mode !== 'show') this.r.assist = this.mode === 'school' ? Math.max(HELP[s.help], 0.8) : HELP[s.help]; if (this.r && k === 'foot') { this.r.foot = s.foot === 'right' ? -1 : 1; if (!this.r.stance.diff && !this.r.link) this.r.mirror = this.r.foot; } store(this.save); if (k === 'quality') { const lite = (q) => (q === 'auto' ? matchMedia('(pointer: coarse)').matches : q !== 'high'); if (lite(s.quality) !== this.engine.q.lite) location.reload(); else this.engine.setQuality(s.quality); } }
+  apply(k) { const s = this.save.set; this.sound.vol = s.sound; this.sound.music = s.music; this.sound.levels(); if (this.r && k === 'help' && this.mode !== 'show') this.r.assist = this.mode === 'school' ? Math.max(HELP[s.help], 0.8) : HELP[s.help]; if (this.r && k === 'foot') { this.r.foot = s.foot === 'right' ? -1 : 1; if (!this.r.stance.diff && !this.r.link) this.r.mirror = this.r.foot; } store(this.save); const e = this.engine; if (k === 'quality') { if (isLite(s.quality) !== e.q.lite || s.quality === 'auto') this._again(() => e.setQuality(s.quality)); else e.setQuality(s.quality); } else if (k === 'blur') { e.blur = s.blur; e.drop(); } else if (k === 'sharp') { e.sharp = s.sharp; e.resize(); } else if (k === 'rate') { const set = () => { e.fast = s.rate !== '60'; e.easy = s.rate === 'auto'; e.rough = 0; }; if (s.quality === 'auto') this._again(set); else set(); } else if (k === 'api') { keep('flatline-webgl', ''); this._again(); } }
+  /** Starts the page again and comes back to the same screen. Where nothing can be stored the choice would be lost: then `here` does what is possible without. */
+  _again(here) { if (store(this.save)) { keep('flatline-show', '1'); location.reload(); } else if (here) here(); else this._note('This page may not store anything here, so that choice would be lost. It works on the game\'s own page.'); }
+  /** Forgets what the picture test found and does it again. */
+  retest() { this.save.tuned = {}; this.save.set.quality = 'auto'; this._again(); }
   _menuPad(b) { if (this.state === 'ride') return; const s = this.screens; if (b === 'x') document.activeElement?.click?.(); else if (b === 'o' || (b === 'start' && this.state === 'pause')) s.back?.(); else if (b === 'l1' || b === 'r1') s.tab?.(b === 'l1' ? -1 : 1); else { const d = { up: [0, -1], mUp: [0, -1], down: [0, 1], mDown: [0, 1], left: [-1, 0], mLeft: [-1, 0], right: [1, 0], mRight: [1, 0] }[b]; if (d) s.move(...d); } }
   /** An Esc that ended full screen has paused already, so it must not also close the pause. */
   _key(c, e) { if (c === 'Escape' || c === 'KeyP') { if (this.state === 'ride') this.pause(); else if (!(performance.now() - this.leftFull < 400)) this.screens.back?.(); return; } if (this.state === 'ride') return; if (this.state === 'shop') { if (c === 'KeyQ' || c === 'KeyE') return this.screens.tab?.(c === 'KeyQ' ? -1 : 1); if (c === 'KeyA' || c === 'KeyD') { this.goal.az += c === 'KeyA' ? -0.35 : 0.35; this.touched = true; return; } } const d = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[c]; if (d && this.screens.open) { e.preventDefault(); this.screens.move(...d); } }

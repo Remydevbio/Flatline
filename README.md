@@ -51,6 +51,8 @@ While rolling, a flick of the right stick goes straight into a trick: up for Han
 
 **Scoring.** Every new trick in a line raises the multiplier. Points only count once you ride out (Triangle). Put a foot down first and they are gone. Doing the same trick again is worth less each time.
 
+**Graphics** (Settings): the first start tests what the device can hold. You can also choose yourself: picture level, sharpness, pictures a second, motion blur, and the engine (WebGPU or WebGL 2). The same screen shows what runs underneath, for example Vulkan, and how long a picture takes.
+
 **Balance help** (Settings): Full, Normal, Light or Off.
 
 All tricks and links: [docs/TRICKS.md](docs/TRICKS.md). How it is built: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).

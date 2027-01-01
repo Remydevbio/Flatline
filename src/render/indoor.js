@@ -69,7 +69,7 @@ export class Indoor {
     const plain = () => { const n = S.n, F = float(0.04).add(fres(n).mul(0.96).mul(S.r.oneMinus().pow(1.5))).mul(S.k), flat = vec3(0, 1, 0).add(n.sub(vec3(0, 1, 0)).mul(0.35)).normalize(), e = this._mirror(positionWorld, reflect(V, flat), S.r.mul(0.9)); return lit(cast).mul(F.oneMinus()).add(e.mul(F).mul(near.mul(0.7).add(0.3))); };
     const fine = () => { const n = S.n, F = float(0.04).add(fres(n).mul(0.96).mul(S.r.oneMinus().pow(1.5))).mul(S.k), mir = (this.glass ??= reflector({ resolutionScale: 0.5, bounces: false, generateMipmaps: true })), q = mir.sample(screenUV.flipX().add(n.xz.mul(vec2(0.05, 0.10)))).level(S.r.mul(5.5)).rgb; return lit(cast).mul(F.oneMinus()).add(q.min(vec3(6)).mul(F)); };
     const f = (this.floor = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-Math.PI / 2), m)); f.position.set((x0 + x1) / 2, 0, (z0 + z1) / 2); this.scene.add(f);
-    m.later = () => { if (this.engine.level !== 'high') return plain(); const c = fine(), t = this.glass.target; t.rotation.x = -Math.PI / 2; f.add(t); return c; }; this.plain = () => { if (!this.glass) return; m.colorNode = plain(); m.needsUpdate = true; this.glass.target.removeFromParent(); this.glass = null; };
+    m.later = () => { if (!this.engine.q.mirror) return plain(); const c = fine(), t = this.glass.target; t.rotation.x = -Math.PI / 2; f.add(t); return c; }; this.plain = () => { if (!this.glass) return; m.colorNode = plain(); m.needsUpdate = true; this.glass.target.removeFromParent(); this.glass = null; };
   }
   /** Power-floated concrete with saw cuts, worn paint and dark tyre marks. */
   _screed(p) {
