@@ -3,18 +3,18 @@ import { Fn, Loop, dot, float, fract, int, length, luminance, max, mix, mrt, nor
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { ao } from 'three/addons/tsl/display/GTAONode.js';
 import { fxaa } from 'three/addons/tsl/display/FXAANode.js';
-import { STEPS, every } from './tune.js';
+import { Steady, every, steps } from './tune.js';
 import { running } from './gpu.js';
 
 export const isTouch = globalThis.matchMedia?.('(pointer: coarse)').matches ?? false;
-/** Quality levels. `auto` goes by what the device managed in the test (`tune.js`) and steps down when frames take too long. mirror: floors inside reflect what stands on them. */
+/** Quality levels. `auto` goes by what the device managed in the test (`tune.js`) and gets less sharp, then steps down, when pictures come late. mirror: floors inside reflect what stands on them. */
 export const QUALITY = {
   low: { ratio: 1, near: 1024, far: 1024, post: false, samples: 0, blur: 0, ao: false, lite: true, tex: 1024, life: 0.5 },
   medium: { ratio: 1.4, near: 1024, far: 2048, post: true, samples: 0, blur: 0, ao: false, lite: true, tex: 1024, life: 0.75 },
   high: { ratio: 1.75, near: 2048, far: 4096, post: true, samples: 4, blur: 8, ao: true, aoSize: 0.5, mirror: true, lite: false, tex: 2048, life: 1 },
   ultra: { ratio: 3, near: 2048, far: 4096, post: true, samples: 4, blur: 12, ao: true, aoSize: 1, mirror: true, lite: false, tex: 2048, life: 1 },
 };
-/** Light models: always on a phone that decides by itself, they are a third of the download and look the same on a small screen. */
+/** Light models: on a phone that decides by itself (unless the test found plenty of room, `full`), they are a third of the download and look nearly the same on a small screen. */
 export const isLite = (name) => (name === 'auto' ? isTouch : (QUALITY[name] ?? QUALITY.high).lite);
 /** Seconds of movement that a picture smears, like a camera's shutter. A fixed time, not a share of the time between pictures: that made slow devices smear the most. */
 const EXPOSURE = 1 / 500;
@@ -32,15 +32,15 @@ const smear = (tex, speed, depth, shutter, camera, n) => Fn(() => {
 export class Engine {
   /** step: where `auto` starts, see STEPS. sharp: share of the screen's pixels, 0 leaves it to the level. blur: motion blur, where the level has it. */
   async init(canvas, quality, gl, { step, sharp = 0, blur = false } = {}) {
-    this.blur = blur; this.step = step ?? (isTouch ? 1 : 2); this.sharp = sharp; this.tick = 1000 / 60; this.fast = true; this.rough = 0;
+    this.blur = blur; this.step = step ?? (isTouch ? 1 : 2); this.sharp = sharp; this.tick = 1000 / 60; this.fast = true; this.rough = 0; this.full = false; this.steady = new Steady();
     // a browser that has just started may answer the first question with "no graphics card": ask twice before settling for WebGL 2
     if (!gl && navigator.gpu) { const ask = () => navigator.gpu.requestAdapter({ powerPreference: 'high-performance', featureLevel: 'compatibility' }).catch(() => null); if (!(await ask())) { await new Promise((r) => setTimeout(r, 150)); await ask(); } }
     const r = (this.renderer = new THREE.WebGPURenderer({ canvas, antialias: true, powerPreference: 'high-performance', forceWebGL: gl })), lost = r.onDeviceLost.bind(r); r.onDeviceLost = (info) => { lost(info); this.onlost?.(this.backend); }; await r.init();
     this.backend = r.backend.isWebGPUBackend ? 'WebGPU' : 'WebGL 2'; this.gpu = running(r); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 0.92; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
     this.u = { shutter: uniform(0.5), fade: uniform(1), bloom: uniform(0.11), sat: uniform(1.14), contrast: uniform(1.1), grain: uniform(0.018), slow: uniform(0) }; this.setQuality(quality); new ResizeObserver(() => this.resize()).observe(canvas); addEventListener('resize', () => this.resize()); return this;
   }
-  setQuality(name) { const was = this.level; this.auto = name === 'auto'; const s = STEPS[this.step]; this.level = this.auto ? s.level : (QUALITY[name] ? name : 'high'); this.q = this.auto ? { ...QUALITY[s.level], ratio: s.ratio, lite: isTouch } : QUALITY[this.level]; this.slow = 0; this.size = ''; this.drop(); this.resize(); if (was && was !== this.level) this.onquality?.(this.level); }
-  resize() { const c = this.renderer.domElement, w = (this.w = c.clientWidth || innerWidth), h = (this.h = c.clientHeight || innerHeight), ratio = this.sharp ? devicePixelRatio * this.sharp : Math.min(devicePixelRatio, this.q.ratio), key = `${w} ${h} ${ratio}`; if (key === this.size) return; this.size = key; this.pixels = [Math.round(w * ratio), Math.round(h * ratio)]; const samples = isTouch && this.pixels[0] * this.pixels[1] > SAMPLED ? 0 : this.q.samples; if (samples !== this.samples) { this.samples = samples; this.drop(); } this.renderer.setPixelRatio(ratio); this.renderer.setSize(w, h, false); this.aspect = w / h; if (this.camera) { this.camera.aspect = this.aspect; this.camera.updateProjectionMatrix(); } }
+  setQuality(name) { const was = this.level; this.auto = name === 'auto'; const s = steps(isTouch)[this.step]; this.level = this.auto ? s.level : (QUALITY[name] ? name : 'high'); this.q = this.auto ? { ...QUALITY[s.level], ratio: s.ratio, lite: isTouch && !this.full } : QUALITY[this.level]; this.steady = new Steady(); this.size = ''; this.drop(); this.resize(); if (was && was !== this.level) this.onquality?.(this.level); }
+  resize() { const c = this.renderer.domElement, w = (this.w = c.clientWidth || innerWidth), h = (this.h = c.clientHeight || innerHeight), ratio = this.sharp ? devicePixelRatio * this.sharp : Math.min(devicePixelRatio, this.q.ratio) * (this.auto ? this.steady.scale : 1), key = `${w} ${h} ${ratio}`; if (key === this.size) return; this.size = key; this.pixels = [Math.round(w * ratio), Math.round(h * ratio)]; const samples = isTouch && this.pixels[0] * this.pixels[1] > SAMPLED ? 0 : this.q.samples; if (samples !== this.samples) { this.samples = samples; this.drop(); } this.renderer.setPixelRatio(ratio); this.renderer.setSize(w, h, false); this.aspect = w / h; if (this.camera) { this.camera.aspect = this.aspect; this.camera.updateProjectionMatrix(); } }
   drop() { this.pipe?.dispose?.(); for (const n of this.parts ?? []) n?.dispose?.(); this.pipe = this.pass = null; this.parts = []; }
   use(scene, camera) { this.scene = scene; this.camera = camera; camera.aspect = this.aspect; camera.updateProjectionMatrix(); this.drop(); }
   /** Gets everything ready to draw this place, so that its first picture does not stall. */
@@ -55,7 +55,7 @@ export class Engine {
   }
   render(dt) {
     const { scene, camera, renderer, u } = this; if (!scene) return; camera.updateMatrixWorld(); u.shutter.value = dt > 0 && !this.cut ? Math.min(0.5, EXPOSURE / dt) : 0; if (this.q.post) { if (!this.pipe) this._build(); this.pipe.render(); } else renderer.render(scene, camera);
-    if (this.auto && !this.testing && dt > 0 && dt < 0.2 && !document.hidden) { this.slow = dt > 1 / 46 ? this.slow + dt : Math.max(0, this.slow - dt * 0.6); if (this.slow > 3 && this.step > 0) { this.step--; this.setQuality('auto'); } }
+    if (this.auto && !this.testing && dt > 0 && dt < 0.2 && !document.hidden) { const d = this.steady.look(dt, Math.max(1 / 60, (this.tick * every(this.tick, this.fast)) / 1000)); if (d === 'step' && this.step > 0) { this.step--; this.setQuality('auto'); } else if (d && d !== 'step') this.resize(); if (d === 'step' || this.steady.i > 1) this.onhard?.(); }
     if (this.fast && this.easy && dt > 0 && dt < 0.2) { this.rough = dt * 1000 > this.tick * 1.5 ? this.rough + dt : Math.max(0, this.rough - dt * 0.4); if (this.rough > 3) this.fast = false; } // a fast screen that often waits for a picture looks worse than a steady 60
   }
 }

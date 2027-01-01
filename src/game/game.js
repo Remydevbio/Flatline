@@ -12,7 +12,7 @@ import { judge } from '../sim/judges.js';
 import { Lesson } from '../sim/school.js';
 import { HELP, load, store } from './save.js';
 import { SLOTS, built, changes } from '../data/shop.js';
-import { isLite } from '../render/engine.js';
+import { isLite, isTouch } from '../render/engine.js';
 
 const keep = (k, v) => { try { sessionStorage.setItem(k, v); } catch { /* no storage here */ } }; // for the next start of the page
 const RUN = 100, idle = { lx: 0, ly: 0, rx: 0, ry: 0, l1: false, r1: false, l2: 0, r2: 0 };
@@ -54,7 +54,7 @@ export class Game {
   resume() { this.state = 'ride'; this.screens.hide(); this.hud.root.hidden = false; this.input.active = true; this.input.clear(); document.activeElement?.blur?.(); }
   /** Full screen on or off, and a word when the browser refuses. */
   async wide() { if (await full.toggle()) return; this._note(this.input.device === 'pad' ? 'Browsers want a click, a tap or a key for full screen, not the gamepad.' : 'This page is not allowed to go full screen here.'); }
-  apply(k) { const s = this.save.set; this.sound.vol = s.sound; this.sound.music = s.music; this.sound.levels(); if (this.r && k === 'help' && this.mode !== 'show') this.r.assist = this.mode === 'school' ? Math.max(HELP[s.help], 0.8) : HELP[s.help]; if (this.r && k === 'foot') { this.r.foot = s.foot === 'right' ? -1 : 1; if (!this.r.stance.diff && !this.r.link) this.r.mirror = this.r.foot; } store(this.save); const e = this.engine; if (k === 'quality') { if (isLite(s.quality) !== e.q.lite || s.quality === 'auto') this._again(() => e.setQuality(s.quality)); else e.setQuality(s.quality); } else if (k === 'blur') { e.blur = s.blur; e.drop(); } else if (k === 'sharp') { e.sharp = s.sharp; e.resize(); } else if (k === 'rate') { const set = () => { e.fast = s.rate !== '60'; e.easy = s.rate === 'auto'; e.rough = 0; }; if (s.quality === 'auto') this._again(set); else set(); } else if (k === 'api') { keep('flatline-webgl', ''); this._again(); } }
+  apply(k) { const s = this.save.set; this.sound.vol = s.sound; this.sound.music = s.music; this.sound.levels(); if (this.r && k === 'help' && this.mode !== 'show') this.r.assist = this.mode === 'school' ? Math.max(HELP[s.help], 0.8) : HELP[s.help]; if (this.r && k === 'foot') { this.r.foot = s.foot === 'right' ? -1 : 1; if (!this.r.stance.diff && !this.r.link) this.r.mirror = this.r.foot; } store(this.save); const e = this.engine; if (k === 'quality') { if (isLite(s.quality) !== e.q.lite || s.quality === 'auto') this._again(() => e.setQuality(s.quality)); else e.setQuality(s.quality); } else if (k === 'blur') { e.blur = s.blur; e.drop(); } else if (k === 'sharp') { e.sharp = s.sharp; e.resize(); } else if (k === 'rate') { const set = () => { e.fast = s.rate === 'screen' || (s.rate === 'auto' && !isTouch); e.easy = s.rate === 'auto'; e.rough = 0; }; if (s.quality === 'auto') this._again(set); else set(); } else if (k === 'api') { keep('flatline-webgl', ''); this._again(); } }
   /** Starts the page again and comes back to the same screen. Where nothing can be stored the choice would be lost: then `here` does what is possible without. */
   _again(here) { if (store(this.save)) { keep('flatline-show', '1'); location.reload(); } else if (here) here(); else this._note('This page may not store anything here, so that choice would be lost. It works on the game\'s own page.'); }
   /** Forgets what the picture test found and does it again. */

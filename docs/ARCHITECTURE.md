@@ -85,8 +85,11 @@ What keeps it alive and heavy:
 | Medium | light: rider 65k, bike about 55k | glow, simple smoothing |
 | Low | light | fewer pixels, smaller shadows |
 
-- `Auto` tests the device at the first start, behind the loading screen (`render/tune.js`), and keeps the result in the save, one for each engine. The test draws as fast as it can: a phone's chip runs slowly while little is asked of it, so the time of an easy picture at 60 a second says nothing. Later it only steps down, when frames take too long. On a phone `Auto` always uses the light models. If the device gives up during the test, the next start takes the step before.
-- On a fast screen `Auto` draws every picture only if at least High fits into that time, otherwise a steady 60. Irregular pictures look worse than fewer.
+- `Auto` tests the device at the first start, behind the loading screen (`render/tune.js`), and keeps the result in the save, one for each engine. The test draws as fast as it can: a phone's chip runs slowly while little is asked of it, so the time of an easy picture at 60 a second says nothing. If the device gives up during the test, the next start takes the step before.
+- On a phone heat is the limit, not the speed in a short test: Ultra ran on a Snapdragon 8 Elite, made it very hot, and then dropped pictures. So `Auto` leaves half of the time free there (`ROOM`), stays at 60, goes no further than twice the density (`PHONE`), and draws the pause at 20.
+- While riding `Steady` watches for late pictures. Three within seconds, and the picture gets 10 % less sharp (down to 70 %), then a lower step. After 30 calm seconds it tries the sharper one again, each time later if that did not last. Load of the chip is no good sign: a phone lowers its clock until the chip is busy anyway.
+- Phones get the light models. Only if the test shows less than 30 % load at the best step does the next start take the full ones, and if the picture then has to get much less sharp, it goes back for good.
+- On a computer with a fast screen `Auto` draws every picture only if at least High fits into that time, otherwise a steady 60. Irregular pictures look worse than fewer.
 - A page can choose between WebGPU and WebGL 2, not what they run on. `render/gpu.js` reads what the browser took. WebGL tells it in its name. Chrome's WebGPU only tells with a developer switch; on Android the full WebGPU needs Vulkan, so that is inferred and marked as such.
 - Motion blur is off unless wanted. It smears a fixed time (`EXPOSURE`), not a share of the time between two pictures, and a point never picks up what is nearer and stands still. The first version did both: on a phone at 20 pictures a second rider and bike had eight ghosts.
 
