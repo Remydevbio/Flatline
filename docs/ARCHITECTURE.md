@@ -7,9 +7,9 @@ input  ->  Rider (rules, 120 steps a second)  ->  Pose (skeleton and bike parts,
 
 | Folder | What is in it |
 |---|---|
-| `src/data` | Positions and links (`tricks.js`), ways off the bike (`falls.js`), lessons, measurements exported from the models |
+| `src/data` | Positions and links (`tricks.js`), ways off the bike (`falls.js`), places (`places.js`), bikes and parts (`shop.js`), lessons, measurements exported from the models |
 | `src/sim` | Rules without any graphics, runs in Node: `rider.js` physics and combos, `fall.js` falls, `pose.js` body, `solid.js` true volumes of body and bike, `cloth.js` clothes, `air.js` breeze, `bot.js` computer rider, `judges.js`, `school.js` |
-| `src/render` | `engine.js` quality levels and picture effects, `sky.js` light and shadows, `place.js` the plaza, `bike.js`, `rider.js`, `cam.js`, `fx.js` tyre lines and dust |
+| `src/render` | `engine.js` quality levels and picture effects, `sky.js` light and shadows, `place.js` the plaza, `indoor.js` hangar, hall and shop, `contest.js` judges' table and boards, `world.js` changes places, `bike.js` a bike from parts, `rider.js`, `cam.js`, `fx.js` tyre lines and dust |
 | `src/game` | `game.js` modes and everything that ties the parts together, `save.js` |
 | `src/ui`, `src/input`, `src/audio` | Menus and riding display, gamepad/keyboard/touch, sound made in code |
 | `tools` | Blender scripts for the models, scripts for the pictures, and tools for photos and films of the game |
@@ -52,8 +52,24 @@ What keeps it alive and heavy:
 - Bike and body never merge. `solid.js` knows both with their true thickness: 26 rounded cones for trunk, head, limbs and shoes, and every tube, bar, peg, wheel, crank, pedal, sprocket, chain and the saddle. The position and the path of a move are made so that nothing touches (`tricks.js`). What is left, from leaning, pushing or a balance save, `_apart` solves in every pose: whatever is too close moves aside, a knee turns outwards, a foot slides on its peg, hips give way, each no faster than a person could.
 - Free cranks turn to where they have most room in the position (`crank`, `_level`), so every move starts with them in the same place, and they turn away from a leg that comes close (`_crank`).
 - The pose is computed 60 times a second on every screen and drawn in between (`Shown` in `render/world.js`). With a pose per picture, a fast screen showed other movements than the ones that were tested.
+- A foot that stands on a peg before and after a move stays there (`keepsFoot`). Of two such feet one may step aside. Only a move marked `hop` or `vault` takes both feet off. A foot that changes places leaves late enough for the other to stand (`half` shifts that moment), and its detour (`kickL/R`) lasts only as long as it is on its way. An earlier search for clean paths had found a cheap trick: a rider who floats above the pegs touches nothing.
+- **Death Truck**: the stem is right under the crotch (`astride`), so hips and bike lean as one, the standing foot is on its toes (`toes`) and the hips are higher on the free side (`hike`), because a flat foot on the peg leaves the crotch 10 cm too low. The jeans hang lower than the body; `hoist` in `cloth.js` lays them over the stem. To get there a leg has to go round the end of the bars, so each way in and out has two parts (`via`, `partsOf`) with a half-way position nobody can stop in (`hidden`). `via` also works with a normal position: out of the Hitchhiker the bike comes down into a Hang Five first.
 - No limb may go through the bike between two poses. `tools/dev/through.mjs` treats legs, arms and trunk as sticks and the bike as tubes, and reports every time one goes through the other during a move. `kickL/R` and `reachL/R` lead a foot or hand around what is in the way, `vault` takes both legs over the bars, `splay` turns the knee of a braking leg outwards past them. A foot that brakes or pushes the tyre stays on it: nothing else moves it meanwhile.
 - A knee does not fold further than about 145 degrees (`_fold`). A foot on its way past the hip goes round it.
+
+## Places
+
+- A place is a class with `scene`, `view` (where the camera may go), `follow`, `ground` (soft shadows under wheels and feet) and `build`. `world.js` builds it the first time somebody goes there and keeps it. Bike and rider move from one scene to the next.
+- `World.go` also prepares the shaders (`Engine.warm`) and the game draws the first picture while "On the way" still stands there. Without that the first picture of a place stalled for up to two seconds.
+- The light inside is worked out once in Blender (Cycles) and stored: walls and roof in one picture, small things in their corners, the floor in a picture of its own **without** the direct sun. The game adds the sun on the floor together with the rider's shadow, so the two always fit. `DOOR` in `data/places.js` and `tools/blender/rooms_hangar.py` hold the same openings.
+- Floors mirror the room (`reflector`): on High with the real scene, else with a small picture of the room.
+
+## Shop and parts
+
+- A bike is a list of slots, each with a shape and a colour (`data/shop.js`). Every shape is a file of its own in `models/bike` (fine) and `models/bike_lite`; only what is on the bike is loaded.
+- Hands and feet hold on to the same places on every bike. The volumes in `solid.js` belong to the standard bike; `tools/dev/parts.mjs` and `tests/parts.test.mjs` check that no other shape reaches the rider where the standard one does not.
+- `price` in `data/shop.js` is the one place that says what something costs. It always says 0 for now.
+- The small pictures in the menus are photos of the real parts: `tools/dev/pics.mjs`.
 
 ## Picture
 
@@ -64,8 +80,8 @@ What keeps it alive and heavy:
 
 | Level | Models | Extras |
 |---|---|---|
-| High | full: rider 210k, bike 186k triangles | motion blur, contact shadows, glow, 4x smoothing |
-| Medium | light: rider 65k, bike 49k | glow, simple smoothing |
+| High | full: rider 210k, bike about 185k triangles | motion blur, contact shadows, glow, 4x smoothing |
+| Medium | light: rider 65k, bike about 55k | glow, simple smoothing |
 | Low | light | fewer pixels, smaller shadows |
 
 `Auto` starts at High on computers and Medium on phones, and steps down when frames take too long.
@@ -90,8 +106,8 @@ What keeps it alive and heavy:
 
 ## Models
 
-Run in this order with Blender 5.3 (`BLENDER=<path>`): `bike.py`, `rider_body.py`, `clothes.sh` (cloth simulation), `rider_finish.py` (skeleton, weights, export), `lite.py`. The body needs the MakeHuman asset packs in `.cache`. Pictures come from `tools/assets`.
+Run in this order with Blender 5.3 (`BLENDER=<path>`): `bike.sh` (all bike parts, side by side), `rider_body.py`, `clothes.sh` (cloth simulation), `rider_finish.py` (skeleton, weights, export), `lite.py`. The body needs the MakeHuman asset packs in `.cache`. The rooms: `rooms.py -- hangar`, `court` or `shop`, then `tools/assets/light.py` with the same name; the light is worked out on the graphics card, which needed Blender 4.5 with the driver used here (`--fast` for a quick look). The shop shows parts of the bike, so run `bike.sh` first. Pictures come from `tools/assets`.
 
 ## Tools
 
-`tools/dev/play.mjs` takes pictures of the running game, `strip.mjs` shows a move frame by frame, `falls.mjs` shows falls, `film.mjs` films the computer rider, and `clear.mjs` measures how far bike and body cut into each other in every position and move. `solid.mjs` does the same with true volumes and is the one to trust: an earlier check took the trunk for a thin stick and did not see a bike in the rider's belly. `poke.mjs` looks for parts of the bike that stand out of the clothes, `fit.mjs` compares the volumes with the bike that is drawn. After changing a position or a move, run `solid.mjs`, `clear.mjs` and `npm test`: the tests have limits for overlap, limb speed, standing knee and grip contact. Each explains its arguments in the first line.
+`tools/dev/play.mjs` takes pictures of the running game, `strip.mjs` shows a move frame by frame, `falls.mjs` shows falls, `film.mjs` films the computer rider, and `clear.mjs` measures how far bike and body cut into each other in every position and move. `solid.mjs` does the same with true volumes and is the one to trust: an earlier check took the trunk for a thin stick and did not see a bike in the rider's belly. `poke.mjs` looks for parts of the bike that stand out of the clothes, `fit.mjs` compares the volumes with the bike that is drawn. A clean move at one speed says little: a move that turns the rolling direction round takes longer when fast, and the cranks stand somewhere else after another move. So `tests/chains.test.mjs` rides every two moves that can follow each other, and the tests of single moves run slow, usual and fast. After changing a position or a move, run `solid.mjs`, `clear.mjs` and `npm test`: the tests have limits for overlap, limb speed, standing knee and grip contact. Each explains its arguments in the first line.

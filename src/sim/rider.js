@@ -1,4 +1,4 @@
-import { STANCES, link } from '../data/tricks.js';
+import { STANCES, link, partsOf } from '../data/tricks.js';
 import { Fall, LEAN } from './fall.js';
 
 /**
@@ -37,7 +37,7 @@ const SWITCH = 1.15;
 export class Rider {
   constructor(o = {}) { this.assist = o.assist ?? 0.7; /** the side the rider is used to: 1 stands on the left foot */ this.foot = o.mirror ?? 1; this.events = []; this.seed = o.seed ?? 7; this.reset(); }
   reset(x = 0, z = -7, h = 0) {
-    Object.assign(this, { mirror: this.foot, other: false, l1used: false, x, z, h, v: 1.6, speed: 1.6, w: 0, sup: 'R', id: 'ride', from: null, link: null, t: 0, time: 0, a: 0, ad: 0, b: 0, bd: 0, crank: 0, spin: 0, roll: { F: 0, R: 0 }, down: 0, lean: 0, tuck: 0, off: [0, 0], kickT: 9, kickN: 0, rhythm: 0, combo: null, hold: 0, holdAll: 0, still: 0, steer: 0, pitchAdd: 0, sway: 0, score: 0, best: 0, touches: 0, wobble: 0, brake: 0, bars: 0, frame: 0, queue: null, rev: null, fall: null, shown: null, catchT: -1, stomp: 0, style: 0 });
+    Object.assign(this, { mirror: this.foot, then: null, other: false, l1used: false, x, z, h, v: 1.6, speed: 1.6, w: 0, sup: 'R', id: 'ride', from: null, link: null, t: 0, time: 0, a: 0, ad: 0, b: 0, bd: 0, crank: 0, spin: 0, roll: { F: 0, R: 0 }, down: 0, lean: 0, tuck: 0, off: [0, 0], kickT: 9, kickN: 0, rhythm: 0, combo: null, hold: 0, holdAll: 0, still: 0, steer: 0, pitchAdd: 0, sway: 0, score: 0, best: 0, touches: 0, wobble: 0, brake: 0, bars: 0, frame: 0, queue: null, rev: null, fall: null, shown: null, catchT: -1, stomp: 0, style: 0 });
   }
   rand() { let t = (this.seed += 0x6d2b79f5); t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
   get stance() { return STANCES[this.id]; }
@@ -62,7 +62,7 @@ export class Rider {
     if (this.link) { const left = this.link.time - this.t; if (this.link.free && btn === this.link.btn && left < 0.3) { if (this.catchT < 0) { this.catchT = left; } return true; } this.queue = { btn, t: 0.35 }; return false; }
     const l = link(this.id, btn); if (!l) return false;
     if (l.to !== 'ride' && l.to !== 'pegs' && STANCES[l.to].diff && abs(this.v) < 0.45) { this.emit('slow'); return false; }
-    const A = STANCES[l.from], B = STANCES[l.to]; this.mirror = this.sideOf(l); this.l1used = this.other; this.rev = reversal(l, abs(this.v)); this.link = this.rev ? { ...l, time: this.rev.time } : l; this.t = 0; this.catchT = -1; this.stomp = 0; this.clean = 1 - max(abs(this.a), abs(this.b)); this.flip = A.roll !== B.roll || A.sup !== B.sup && A.sup !== 'B' && B.sup !== 'B';
+    const A = STANCES[l.from], B = STANCES[l.to], [first, then = null] = partsOf(l); this.then = then; this.mirror = this.sideOf(l); this.l1used = this.other; this.rev = reversal(l, abs(this.v)); this.link = this.rev ? { ...first, time: this.rev.time } : first; this.t = 0; this.catchT = -1; this.stomp = 0; this.clean = 1 - max(abs(this.a), abs(this.b)); this.flip = A.roll !== B.roll || A.sup !== B.sup && A.sup !== 'B' && B.sup !== 'B';
     if (!this.combo && (B.diff > 0 || l.pts > 0)) this.combo = { points: 0, count: 0, names: [], uses: {}, mult: 1, t: 0, clean: 0 };
     // the front wheel takes over at once when it leaves from both wheels
     if (A.sup === 'B' && (B.sup === 'F' || l.frame)) this.swap('F'); this.emit('move', { link: l }); return true;
@@ -127,6 +127,7 @@ export class Rider {
     const p = this.part, A = STANCES[L.from], B = STANCES[L.to]; if (A.sup !== 'B' && B.sup !== 'B' && A.sup !== B.sup && p >= 0.5) this.swap(B.sup); if (L.free && !this.freed && p > 0.12) { this.freed = true; this.emit('throw', { link: L }); }
   }
   _land(L) {
+    if (this.then) { this.link = this.then; this.then = null; this.id = L.to; this.from = L.from; this.t = 0; return; } // the second part of a move starts at once
     const B = STANCES[L.to], c = this.combo; this.freed = false; if (B.sup === 'B') this.swap('R'); this.sup = B.sup === 'B' ? 'R' : B.sup; this.h = this.h + 2 * PI * (L.whip * this.mirror); this.id = L.to; this.from = L.from; if (this.rev && B.kick !== 'scuff') this.kickT = 9; this.link = this.rev = null; this.hold = 0; this.t = 0; this.flip = false;
     const timing = this.catchT >= 0 ? clamp(1 - abs(this.catchT - 0.1) / 0.16, 0, 1) : 0; this.stomp = L.free ? timing : 0; if (L.free) { this.ad += (this.rand() - 0.5) * 0.5 * (1 - timing) * (1 - this.assist * 0.6); this.emit('catch', { link: L, perfect: timing > 0.6 }); }
     if (c && L.pts) { const name = this.named(L.name), n = (c.uses[name] = (c.uses[name] ?? 0) + 1), p = Math.round(L.pts * (this.switched ? SWITCH : 1) * (FADE[n - 1] ?? 0.05) * (0.55 + 0.45 * this.clean) * (1 + 0.5 * timing)); c.points += p; c.count++; c.clean += this.clean; c.mult = min(9.9, 1 + 0.25 * (Object.keys(c.uses).length - 1)); c.names.push(name); this.emit('trick', { name: L.name, full: name, points: p, perfect: timing > 0.6, id: L.to, move: L.from === L.to }); }
@@ -144,7 +145,7 @@ export class Rider {
   }
   /** A foot on the floor: the combo is gone. What happens next is in sim/fall.js. */
   bail(how = 'side') {
-    if (this.down > 0) return; this.fall = new Fall(this, how, FLOOR); this.down = this.fall.end; this.how = how; this.downV = this.v; this.downId = this.link ? this.link.to : this.id; this.touches++; const c = this.combo;
+    if (this.down > 0) return; this.fall = new Fall(this, how, FLOOR); this.down = this.fall.end; this.how = how; this.downV = this.v; this.downId = this.link ? this.link.to : this.id; this.touches++; this.then = null; const c = this.combo;
     this.emit('bail', { how, soft: this.fall.soft, lost: c ? Math.round(c.points * c.mult) : 0, sum: c?.count ? { fell: true, points: 0, count: c.count, names: c.names, uses: c.uses, mult: c.mult, time: c.t, clean: (c.clean / c.count) * 0.5 } : null }); this.combo = null; this.holdAll = 0; this.queue = null;
   }
   _down(dt) {

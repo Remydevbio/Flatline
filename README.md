@@ -1,14 +1,18 @@
 # Flatline
 
-BMX flatland for the browser: one rider, one bike, a seaside plaza at sunset. Built with three.js.
+BMX flatland for the browser: one rider, a bike you build yourself, and three places to ride. Built with three.js.
 
 **Play it: https://remydevbio.github.io/Flatline/**
 
-You control the body, not the trick. The left stick is your weight, the right stick swings the bars and the frame, the triggers are your feet, and the four face buttons move you to the next position. 14 one-wheel positions connect through 85 moves, so you build your own line.
+You control the body, not the trick. The left stick is your weight, the right stick swings the bars and the frame, the triggers are your feet, and the four face buttons move you to the next position. 14 one-wheel positions connect through 82 moves, so you build your own line.
 
 - **Session**: ride as you like, no clock.
 - **Contest**: 100 seconds, three judges, seven made-up rivals.
 - **School**: 17 short lessons, from rolling to a full line.
+
+**Places**: a seaside plaza at sunset, an old hangar with a biplane, and a basketball hall. The floor is the same size everywhere, so every trick, lesson and contest works in all of them.
+
+**Shop**: 8 complete bikes, or your own from 12 groups of parts (frame, fork, bars, stem, grips, seat, wheels, tyres, pegs, cranks, sprocket, pedals) and 16 colours. Everything is free. Parts change how the bike looks, not how it rides.
 
 ## Start
 
@@ -60,9 +64,9 @@ npm run build && CHROME=<path to Chrome> npm run test:browser   # plays the buil
 
 ## Credits
 
-- Bike, clothes, cap, shoes, houses, palms, sound and music were made for this game (Blender scripts in `tools/blender`, code in `src`).
+- Bikes and parts, clothes, cap, shoes, houses, palms, hangar, biplane, basketball hall, shop, sound and music were made for this game (Blender scripts in `tools/blender`, code in `src`).
 - The rider's body, skin, eyes and hair start from [MakeHuman](http://www.makehumancommunity.org/) assets (CC0). The rider is not a real person.
-- Sky, concrete, paving, wall, bark and sand pictures, the boombox and the bench come from [Poly Haven](https://polyhaven.com/) (CC0).
+- From [Poly Haven](https://polyhaven.com/) (CC0): the pictures of sky, concrete, paving, wall, bark, sand, corrugated iron, plywood and wooden floor, and the boombox, bench, barrel, crate, sofa, ladder, fire extinguisher, tyre pump, cardboard box, toolbox, tool chest, bench vice, stool, wall clock and cash register.
 - The clothes are simulated while you ride (`src/sim/cloth.js`). Solving whole yarns at once follows the cloth solver of [symplect3d](https://github.com/tuzuminami/symplect3d) by tuzumi minami (MIT License); the code here is written new for tubes of cloth on a moving body.
 - Font: [Saira](https://fontsource.org/fonts/saira) (SIL Open Font License).
 - [three.js](https://threejs.org/) (MIT).

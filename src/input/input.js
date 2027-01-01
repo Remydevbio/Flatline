@@ -8,7 +8,7 @@ export const LABEL = { keys: { x: 'K', o: 'L', s: 'J', t: 'I', l1: 'Q', r1: 'E',
 /** Gamepad, keyboard and touch all end up as the same two sticks, two triggers and named buttons. `press` lists what was pushed since the last look. */
 export class Input {
   constructor(surface) {
-    this.surface = surface; this.keys = new Set(); this.device = matchMedia('(pointer: coarse)').matches ? 'touch' : 'keys'; this.on = {}; this.active = false; this.press = []; this.was = {}; this.stick = { L: null, R: null }; this.hold = {}; this.unseen = new Set(); this.at = {}; this.k = [0, 0, 0, 0]; this.out = { lx: 0, ly: 0, rx: 0, ry: 0, l1: false, r1: false, l2: 0, r2: 0, camX: 0, camY: 0 };
+    this.surface = surface; this.keys = new Set(); this.device = matchMedia('(pointer: coarse)').matches ? 'touch' : 'keys'; this.on = {}; this.active = false; /* only the view can be turned */ this.look = false; this.press = []; this.was = {}; this.stick = { L: null, R: null }; this.hold = {}; this.unseen = new Set(); this.at = {}; this.k = [0, 0, 0, 0]; this.out = { lx: 0, ly: 0, rx: 0, ry: 0, l1: false, r1: false, l2: 0, r2: 0, camX: 0, camY: 0 };
     surface.style.touchAction = 'none'; surface.addEventListener('pointerdown', (e) => this._down(e)); surface.addEventListener('pointermove', (e) => this._move(e)); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) surface.addEventListener(n, (e) => this._up(e)); surface.addEventListener('contextmenu', (e) => e.preventDefault());
     addEventListener('keydown', (e) => this._key(e)); addEventListener('keyup', (e) => { this.keys.delete(e.code); const b = KEYS[e.code]; if (b) this.hold[b] = false; }); addEventListener('blur', () => this.clear());
   }
@@ -16,7 +16,7 @@ export class Input {
   get radius() { return clamp(Math.min(innerWidth, innerHeight) * 0.15, 46, 80); }
   use(d) { if (this.device !== d) { this.device = d; this.on.device?.(d); } }
   _down(e) {
-    if (!this.active) return; if (e.pointerType === 'mouse') { this.drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; return; } e.preventDefault(); this.use('touch'); const side = e.clientX < innerWidth * 0.46 ? 'L' : 'R'; if (this.stick[side]) return; try { this.surface.setPointerCapture(e.pointerId); } catch { /* the pointer is already gone */ } this.stick[side] = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY };
+    if (this.look) { this.drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; this.surface.setPointerCapture?.(e.pointerId); return; } if (!this.active) return; if (e.pointerType === 'mouse') { this.drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; return; } e.preventDefault(); this.use('touch'); const side = e.clientX < innerWidth * 0.46 ? 'L' : 'R'; if (this.stick[side]) return; try { this.surface.setPointerCapture(e.pointerId); } catch { /* the pointer is already gone */ } this.stick[side] = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY };
   }
   _move(e) {
     if (this.drag?.id === e.pointerId && e.buttons) { this.out.camX += (e.clientX - this.drag.x) * 0.006; this.out.camY += (e.clientY - this.drag.y) * 0.004; this.drag.x = e.clientX; this.drag.y = e.clientY; return; }
@@ -26,6 +26,8 @@ export class Input {
   _push(b) { this.press.push(b); this.at[b] = performance.now(); this.unseen.add(b); }
   /** Down now, or tapped so quickly that it was already up again when the picture was drawn. */
   _held(b) { const tap = this.unseen.delete(b); return tap || !!this.hold[b] || performance.now() - (this.at[b] ?? -1e9) < 60; } // a tap lasts until a frame has seen it, however slow that frame is
+  /** Turning the view in the shop: what was dragged, and the right stick of a gamepad. */
+  turn(dt) { const o = this.out, p = this.device === 'pad' && this._pad(), [x, y] = p ? dead(p.axes[2] ?? 0, p.axes[3] ?? 0) : [0, 0], l = [o.camX + x * dt * 2.4, o.camY - y * dt * 1.2]; o.camX = o.camY = 0; return l; }
   /** Buttons on the screen call this. */
   touch(name, down) { this.use('touch'); if (down && !this.hold[name]) this._push(name); this.hold[name] = down; if (down) try { navigator.vibrate?.(8); } catch { /* no motor */ } }
   _key(e) {

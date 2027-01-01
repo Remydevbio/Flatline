@@ -1,7 +1,7 @@
 import { THREE, bumps, loadGLB, loadTex, phys, shade, vnoise } from './lib.js';
 import { Fn, attribute, cameraProjectionMatrix, float, int, ivec2, max, mix, normalLocal, normalView, normalWorld, positionGeometry, positionLocal, positionPrevious, positionView, positionViewDirection, vec4, smoothstep, step, texture, textureLoad, uv, vec2, vec3 } from 'three/tsl';
-import { MOVING, sunDir } from './sky.js';
-import { Outfit } from '../sim/cloth.js';
+import { MOVING, key } from './sky.js';
+import { Outfit, hoist } from '../sim/cloth.js';
 import { JOINTS } from '../sim/pose.js';
 import BIKE from '../data/bike.json' with { type: 'json' };
 
@@ -19,10 +19,10 @@ const WIDE = 256, drape = (m, tex, rows) => {
 };
 
 async function materials(g) {
-  const [skin, skinN, eye, hair, brow, lash, knit, twill, suede, print] = await Promise.all([['skin_c', 1], ['skin_n'], ['eye', 1], ['hair', 1], ['brow', 1], ['lash', 1], ['knit_n'], ['twill_n'], ['suede_n'], ['print', 1]].map(([n, s]) => loadTex(n, { srgb: !!s, wrap: n !== 'print' }))), M = {}, sd = vec3(...sunDir.toArray());
+  const [skin, skinN, eye, hair, brow, lash, knit, twill, suede, print] = await Promise.all([['skin_c', 1], ['skin_n'], ['eye', 1], ['hair', 1], ['brow', 1], ['lash', 1], ['knit_n'], ['twill_n'], ['suede_n'], ['print', 1]].map(([n, s]) => loadTex(n, { srgb: !!s, wrap: n !== 'print' }))), M = {}, sd = key.dir;
   g.scene.traverse((o) => {
     if (!o.isMesh || M[o.material.name]) return; const s = o.material, n = s.name, m = (M[n] = phys({ name: n, color: s.color.clone(), metalness: 0, roughness: s.roughness })), oc = n === 'jeans' ? mix(shade(o.geometry, 0.1), 1, smoothstep(0.60, 0.70, positionGeometry.y).mul(0.72)) : shade(o.geometry, 0.1), c = vec3(m.color.r, m.color.g, m.color.b), P = positionLocal, st = uv(), rim = float(1).sub(normalView.dot(positionViewDirection).clamp(0, 1)); m.aoNode = oc; m.colorNode = c.mul(oc.mul(0.4).add(0.6)); const cloth = (tex, size, k, tone, fuzz) => { const b = bumps(tex, st.mul(size), k); m.normalNode = b.n; m.roughnessNode = b.r.clamp(0.5, 1); m.sheen = fuzz; m.sheenRoughness = 0.55; m.sheenColor = tone; };
-    if (n === 'skin') { const b = bumps(skinN, st, 0.42), t = texture(skin, st).rgb, sun = normalWorld.dot(sd); m.normalNode = b.n; m.roughnessNode = b.r.mul(0.9).add(0.04); m.ior = 1.4; m.colorNode = t.mul(mix(vec3(0.72, 0.5, 0.42), vec3(1), oc)); m.emissiveNode = t.mul(vec3(0.55, 0.13, 0.05)).mul(smoothstep(-0.45, 0.02, sun).mul(smoothstep(0.45, 0.02, sun))).mul(0.32).mul(oc); m.sheen = 0.15; m.sheenRoughness = 0.4; m.sheenColor = new THREE.Color(1, 0.75, 0.6); }
+    if (n === 'skin') { const b = bumps(skinN, st, 0.42), t = texture(skin, st).rgb, sun = normalWorld.dot(sd); m.normalNode = b.n; m.roughnessNode = b.r.mul(0.9).add(0.04); m.ior = 1.4; m.colorNode = t.mul(mix(vec3(0.72, 0.5, 0.42), vec3(1), oc)); m.emissiveNode = t.mul(vec3(0.55, 0.13, 0.05)).mul(smoothstep(-0.45, 0.02, sun).mul(smoothstep(0.45, 0.02, sun))).mul(0.32).mul(oc).mul(key.power); m.sheen = 0.15; m.sheenRoughness = 0.4; m.sheenColor = new THREE.Color(1, 0.75, 0.6); }
     if (n === 'eye') { const t = texture(eye, st); m.colorNode = t.rgb.mul(oc); m.alphaTestNode = float(0.5); m.opacityNode = t.a; m.roughness = 0.12; m.clearcoat = 1; m.clearcoatRoughness = 0.02; }
     if (n === 'hair') { const t = texture(hair, st); m.colorNode = t.rgb.mul(vec3(1.75, 1.45, 1.2)).mul(oc.mul(0.6).add(0.4)); m.opacityNode = t.a; m.alphaTestNode = float(0.34); m.side = THREE.DoubleSide; m.roughness = 0.42; m.anisotropy = 0.75; m.anisotropyRotation = Math.PI / 2; m.specularIntensity = 0.22; m.specularColor = new THREE.Color(1, 0.72, 0.5); m.sheen = 0.5; m.sheenRoughness = 0.35; m.sheenColor = new THREE.Color(0.35, 0.18, 0.08); }
     if (n === 'brow' || n === 'lash') { const t = texture(n === 'brow' ? brow : lash, st); m.colorNode = t.rgb; m.opacityNode = t.a; m.transparent = true; m.depthWrite = false; m.roughness = 0.7; m.side = THREE.DoubleSide; m.aoNode = null; }
@@ -40,10 +40,10 @@ export class RiderMesh {
     for (const o of this.meshes) { const m = new THREE.SkinnedMesh(o.geometry, M[o.material.name]); m.bind(sk, ID); m.frustumCulled = false; m.castShadow = !['brow', 'lash'].includes(o.material.name); m.receiveShadow = true; m.layers.enable(MOVING); m.name = o.material.name; if (m.name === 'brow' || m.name === 'lash') m.renderOrder = 2; group.add(m); } this.sk = sk;
     const all = (a) => { const out = new Float32Array(a.count * a.itemSize); for (let i = 0; i < a.count; i++) for (let c = 0; c < a.itemSize; c++) out[i * a.itemSize + c] = a.getComponent(i, c); return out; }, of = (o) => { const a = o.geometry.attributes; return { pos: all(a.position), idx: o.geometry.index.array, skin: all(a.skinIndex), weight: all(a.skinWeight) }; }, mesh = (n) => this.meshes.find((o) => o.material.name === n);
     this.outfit = new Outfit({ tee: of(mesh('tee')), jeans: of(mesh('jeans')) }, this.bones.map((b) => b.name), Object.fromEntries(Object.entries(JOINTS).map(([k, v]) => [k, v.toArray()])), BIKE, !q.lite); const rows = Math.ceil(this.outfit.count / WIDE); this.cells = rows * WIDE; this.data = new Float32Array(this.cells * 12); this.tex = new THREE.DataTexture(this.data, WIDE, rows * 3, THREE.RGBAFormat, THREE.FloatType); this.tex.needsUpdate = true;
-    for (const n of ['tee', 'teehem', 'jeans', 'jeanshem']) { const o = mesh(n), f = of(o), at = this.outfit.tie(n.slice(0, 5) === 'jeans' ? 'jeans' : 'tee', f.pos, f.skin, f.weight); o.geometry.setAttribute('clothAt', new THREE.BufferAttribute(at, 4)); drape(M[n], this.tex, rows); } return this;
+    for (const n of ['tee', 'teehem', 'jeans', 'jeanshem']) { const o = mesh(n), f = of(o), at = this.outfit.tie(n.slice(0, 5) === 'jeans' ? 'jeans' : 'tee', f.pos, f.skin, f.weight); o.geometry.setAttribute('clothAt', new THREE.BufferAttribute(at, 4)); drape(M[n], this.tex, rows); if (n === 'jeans') { const at = new THREE.BufferAttribute(f.pos.slice(), 3); at.setUsage(THREE.DynamicDrawUsage); o.geometry.setAttribute('position', at); const list = [], y = [], up = []; for (let i = 0; i < at.count; i++) { const h = hoist(f.pos[i * 3], f.pos[i * 3 + 1]); if (h > 0) { list.push(i); y.push(f.pos[i * 3 + 1]); up.push(h); } } this.crotch = { at, list, y, up, h: 0 }; } } return this;
   }
   /** Moves the clothes on. cut: nothing trails behind from before. */
   wear(pose, dt, cut) { const O = this.outfit; if (cut) O.first = true; const fresh = O.first; O.update(pose, dt); O.write(this.data, this.cells); if (fresh) O.write(this.data, this.cells); this.tex.needsUpdate = true; }
-  set(pose) { for (const b of this.bones) { const s = pose.bone[b.name]; if (s) b.matrixWorld.compose(s.p, s.q, ONE); } }
+  set(pose) { const C = this.crotch, h = pose.astride ?? 0; if (Math.abs(h - C.h) > 1e-3) { C.h = h; for (let i = 0; i < C.list.length; i++) C.at.array[C.list[i] * 3 + 1] = C.y[i] + C.up[i] * h; C.at.needsUpdate = true; } /* the stem between the legs holds the trousers up */ for (const b of this.bones) { const s = pose.bone[b.name]; if (s) b.matrixWorld.compose(s.p, s.q, ONE); } }
 }
 const ID = new THREE.Matrix4(), ONE = new THREE.Vector3(1, 1, 1);

@@ -22,15 +22,17 @@ export class Engine {
   }
   setQuality(name) { const was = this.level; this.auto = name === 'auto'; this.level = this.auto ? (isTouch ? 'medium' : 'high') : (QUALITY[name] ? name : 'high'); this.q = QUALITY[this.level]; this.slow = 0; this.drop(); this.resize(); if (was && was !== this.level) this.onquality?.(this.level); }
   resize() { const c = this.renderer.domElement, w = (this.w = c.clientWidth || innerWidth), h = (this.h = c.clientHeight || innerHeight), ratio = Math.min(devicePixelRatio, this.q.ratio), key = `${w} ${h} ${ratio}`; if (key === this.size) return; this.size = key; this.renderer.setPixelRatio(ratio); this.renderer.setSize(w, h, false); this.aspect = w / h; if (this.camera) { this.camera.aspect = this.aspect; this.camera.updateProjectionMatrix(); } }
-  drop() { this.pipe?.dispose?.(); this.pipe = null; }
+  drop() { this.pipe?.dispose?.(); for (const n of this.parts ?? []) n?.dispose?.(); this.pipe = this.pass = null; this.parts = []; }
   use(scene, camera) { this.scene = scene; this.camera = camera; camera.aspect = this.aspect; camera.updateProjectionMatrix(); this.drop(); }
+  /** Gets everything ready to draw this place, so that its first picture does not stall. */
+  async warm() { const { scene, camera, renderer } = this; try { if (this.q.post) { if (!this.pipe) this._build(); await this.pass.compileAsync(renderer); } else await renderer.compileAsync(scene, camera); } catch (e) { console.warn(e); } }
   _build() {
-    const { u, q, scene, camera } = this, p = pass(scene, camera, { samples: q.samples }); if (q.blur) p.setMRT(mrt({ output, velocity }));
+    const { u, q, scene, camera } = this, p = pass(scene, camera, { samples: q.samples }); if (q.blur) p.setMRT(mrt({ output, velocity })); this.pass = p; this.parts = [p];
     const tex = p.getTextureNode('output'), depth = p.getTextureNode('depth'), calm = tex.rgb.min(vec3(4)); let col = tex; if (q.blur) col = motionBlur(tex, p.getTextureNode('velocity').mul(u.shutter).mul(depth.r.lessThan(1).toFloat()), q.blur); // nothing drawn there means sky: its speed is not reliable, and it needs no blur
    
-    if (q.ao) { const g = ao(depth, null, camera); g.radius.value = 0.28; g.thickness.value = 0.6; g.distanceExponent.value = 1.4; g.resolutionScale = 0.5; col = vec4(col.rgb.mul(mix(float(1), g.getTextureNode().r, 0.7)), 1); }
+    if (q.ao) { const g = ao(depth, null, camera); g.radius.value = 0.28; g.thickness.value = 0.6; g.distanceExponent.value = 1.4; g.resolutionScale = 0.5; this.parts.push(g); col = vec4(col.rgb.mul(mix(float(1), g.getTextureNode().r, 0.7)), 1); }
     const glow = bloom(vec4(calm.min(vec3(5)), 1), u.bloom, 0.62, 1.25), c = col.rgb.min(vec3(14)).add(glow.rgb).toVar(), pipe = new THREE.RenderPipeline(this.renderer), r = length(uv().sub(0.5).mul(vec2(1.05, 1))); let g = mix(vec3(luminance(c)), c, u.sat); g = max(g, 0).mul(5.5555).pow(u.contrast).div(5.5555); const grain = fract(sin(dot(screenCoordinate.xy.add(fract(time).mul(61)), vec2(12.9898, 78.233))).mul(43758.5453)).sub(0.5).mul(u.grain), v = smoothstep(1.05, 0.3, r).mul(0.36).add(0.64);
-    const out = vec4(g.mul(v).mul(u.fade).mul(grain.add(1)), 1); if (q.samples) pipe.outputNode = out; else { pipe.outputColorTransform = false; pipe.outputNode = fxaa(renderOutput(out)); } this.pipe = pipe;
+    const out = vec4(g.mul(v).mul(u.fade).mul(grain.add(1)), 1); if (q.samples) pipe.outputNode = out; else { const f = fxaa(renderOutput(out)); pipe.outputColorTransform = false; pipe.outputNode = f; this.parts.push(f.textureNode, f); } this.parts.push(glow); this.pipe = pipe;
   }
   render(dt) {
     const { scene, camera, renderer, u } = this; if (!scene) return; camera.updateMatrixWorld(); u.shutter.value = dt > 0 && !this.cut ? 0.5 : 0; if (this.q.post) { if (!this.pipe) this._build(); this.pipe.render(); } else renderer.render(scene, camera);

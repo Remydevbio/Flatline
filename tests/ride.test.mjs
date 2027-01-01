@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { STANCES, LINKS, linksFrom, link } from '../src/data/tricks.js';
+import { STANCES, LINKS, linksFrom, link, partsOf } from '../src/data/tricks.js';
 import { Rider, DT, FLOOR, reversal } from '../src/sim/rider.js';
 import { Bot } from '../src/sim/bot.js';
 import { judge, FIELD } from '../src/sim/judges.js';
@@ -11,8 +11,9 @@ const put = (id, o = {}) => { const r = new Rider(o); r.id = id; r.sup = STANCES
 const ride = (o = {}, seconds = 60) => { const r = new Rider(o), b = new Bot(o), ev = []; for (let i = 0; i < seconds / DT; i++) { r.step(b.step(r, DT), DT); ev.push(...r.events.splice(0)); } return { r, ev }; };
 
 test('moves: every one starts and ends at a position that exists, buttons are unique, every trick can be reached and left', () => {
-  for (const l of LINKS) assert.ok(STANCES[l.from] && STANCES[l.to], l.name); for (const id of Object.keys(STANCES)) { const b = linksFrom(id).map((l) => l.btn); assert.equal(new Set(b).size, b.length, `${id} uses a button twice`); if (STANCES[id].diff) assert.ok(link(id, 't')?.to === 'ride', `${id} has no way out on triangle`); }
-  const seen = new Set(['ride']), todo = ['ride']; while (todo.length) for (const l of linksFrom(todo.pop())) if (!seen.has(l.to)) { seen.add(l.to); todo.push(l.to); } assert.equal(seen.size, Object.keys(STANCES).length);
+  for (const l of LINKS) assert.ok(STANCES[l.from] && STANCES[l.to], l.name); const all = Object.keys(STANCES).filter((id) => !STANCES[id].hidden); for (const id of all) { const b = linksFrom(id).map((l) => l.btn); assert.equal(new Set(b).size, b.length, `${id} uses a button twice`); if (STANCES[id].diff) assert.ok(link(id, 't')?.to === 'ride', `${id} has no way out on triangle`); }
+  const seen = new Set(['ride']), todo = ['ride']; while (todo.length) for (const l of linksFrom(todo.pop())) if (!seen.has(l.to)) { seen.add(l.to); todo.push(l.to); } assert.equal(seen.size, all.length);
+  for (const l of LINKS) { const P = partsOf(l); assert.equal(P[0].from, l.from); assert.equal(P.at(-1).to, l.to); if (l.via) assert.deepEqual([P.length, P[0].to, P[1].from, P[0].pts, P[1].pts, P[0].btn], [2, l.via, l.via, 0, l.pts, l.btn], `${l.from}>${l.to}: two parts that fit, points only once`); else assert.equal(P.length, 1); }
 });
 test('a bike that comes out the other way first slows down, stands, and is then pushed back', () => {
   const bad = []; let n = 0; for (const l of LINKS) for (const fast of [0, 1, 2]) { const r = put(l.from, { assist: 1 }), A = STANCES[l.from], B = STANCES[l.to], flips = A.roll !== B.roll; r.speed = Math.max(0.9, A.v[fast]); r.v = r.speed * A.roll; const v0 = r.speed; assert.ok(r.go(l.btn)); assert.equal(!!r.rev, flips); const L = r.link, R = r.rev, at = `${l.from}>${l.to} at ${v0} m/s`; let was = r.v, wasA = 0, hard = 0, jerk = 0, stood = 0, wrong = 0, gone = 0; if (flips) n++;

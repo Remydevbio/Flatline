@@ -1,7 +1,8 @@
 import { Heap, THREE, bumps, hash21, loadGLB, loadTex, phys, std, vnoise } from './lib.js';
 import { abs, attribute, cameraPosition, cameraViewMatrix, clamp, color, dot, exp, float, floor, Fn, fwidth, fract, instanceIndex, length, max, min, mix, normalWorld, positionLocal, positionWorld, pow, reflect, sin, smoothstep, step, texture, time, uniform, uniformArray, uv, vec2, vec3, Loop, vertexColor, normalize, cos } from 'three/tsl';
-import { FIXED, SUN, sunDir } from './sky.js';
+import { FIXED, SUN, buildSky, sunDir } from './sky.js';
 import { bush, dice, palm } from './palms.js';
+import { contest } from './contest.js';
 
 const { PI } = Math, M4 = () => new THREE.Matrix4(), toView = (n) => cameraViewMatrix.transformDirection(n).normalize(), vc = () => attribute('color', 'vec3');
 /** World normal of flat ground from a scan. */
@@ -9,9 +10,9 @@ const ground = (tex, st, k) => { const t = texture(tex, st), xy = t.xy.mul(2).su
 
 /** The seaside plaza. Rider's floor is x -17..17, z -11..11; the sea lies towards +z, the houses towards -z. */
 export class Place {
-  async build(engine, scene, sky) {
-    this.group = new THREE.Group(); scene.add(this.group); const q = engine.q, [fc, fn, pc, pn, wc, wn, sn, bc, bn, dn] = await Promise.all([['floor_c', 1], ['floor_n'], ['pave_c', 1], ['pave_n'], ['wall_c', 1], ['wall_n'], ['stucco_n'], ['bark_c', 1], ['bark_n'], ['sand_n']].map(([n, s]) => loadTex(n, { srgb: !!s }))); this.q = q; this.sky = sky;
-    this._floor(fc, fn, pc, pn); this._sea(sky, dn); this._houses(wc, wn, sn); this._edge(wc, wn); this._palms(bc, bn); await this._things(); this._far(); this._contest(); return this;
+  async build(engine) {
+    const scene = (this.scene = new THREE.Scene()), sky = await buildSky(engine, scene); this.view = { x0: -24, x1: 24, z0: -23, z1: 12.3 }; /* the camera stays on this side of the sea wall */ this.key = { dir: sunDir, power: 1 }; this.group = new THREE.Group(); scene.add(this.group); const q = engine.q, [fc, fn, pc, pn, wc, wn, sn, bc, bn, dn] = await Promise.all([['floor_c', 1], ['floor_n'], ['pave_c', 1], ['pave_n'], ['wall_c', 1], ['wall_n'], ['stucco_n'], ['bark_c', 1], ['bark_n'], ['sand_n']].map(([n, s]) => loadTex(n, { srgb: !!s }))); this.q = q; this.sky = sky;
+    this._floor(fc, fn, pc, pn); this._sea(sky, dn); this._houses(wc, wn, sn); this._edge(wc, wn); this._palms(bc, bn); await this._things(); this._far(); this.contest = contest(this.group); return this;
   }
   _floor(fc, fn, pc, pn) {
     // where feet and tyres meet the floor it gets darker: a few round shadows without a map
@@ -76,14 +77,8 @@ export class Place {
     for (const [x, z, s, a] of [[-120, 260, 1, 0.4], [40, 420, 1.25, -0.5], [-260, 520, 1.3, 0.7], [170, 330, 0.9, 0.2]]) { const m = M4().makeRotationY(a).scale(new THREE.Vector3(s, s, s)).setPosition(x, -2.2, z), tri = (p) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1], 2)); g.computeVertexNormals(); return g; }; H.add('sail', tri([0, 1.4, 0, -3.6, 1.4, 0.3, 0, 11, 0]), 0xffffff, m); H.add('sail', tri([0.2, 1.2, 0, 3.0, 1.0, 0, 0.1, 9.4, 0]), 0xffffff, m); H.add('white', new THREE.CapsuleGeometry(0.7, 6.2, 4, 10).rotateZ(PI / 2).scale(1, 0.75, 0.9).translate(0, 0.5, 0), 0xffffff, m); } const sail = std({ side: THREE.DoubleSide, roughness: 0.9, color: 0xe8dccb }); sail.emissiveNode = vec3(0.30, 0.19, 0.11); H.build({ rock: std({ color: 0x3f3a36, roughness: 1 }), white: std({ color: 0xe9e0d2, roughness: 0.6 }), red: std({ color: 0x9e2f22, roughness: 0.6 }), lamp: lampM, sail }, this.group, { cast: false });
     const wing = new THREE.PlaneGeometry(1.25, 0.24, 6, 1).rotateX(-PI / 2), gm = std({ color: 0xd9d4cc, side: THREE.DoubleSide, roughness: 0.9 }), id = float(instanceIndex), flap = sin(time.mul(5.2).add(id.mul(2.1))).mul(smoothstep(-0.2, 0.7, sin(time.mul(0.6).add(id.mul(1.3))))).mul(0.5).add(0.16), ang = time.mul(0.11).add(id.mul(1.05)), rad = id.mul(5.5).add(17); const x = abs(positionLocal.x); const bird = vec3(positionLocal.x, x.mul(flap).sub(smoothstep(0.3, 0.62, x).mul(x).mul(flap).mul(0.6)), positionLocal.z.add(x.mul(-0.16))); gm.positionNode = vec3(bird.x.mul(cos(ang)).add(bird.z.mul(sin(ang))), bird.y, bird.z.mul(cos(ang)).sub(bird.x.mul(sin(ang)))).add(vec3(cos(ang).mul(rad), id.mul(1.3).add(9).add(sin(time.mul(0.4).add(id)).mul(1.2)), sin(ang.negate()).mul(rad).mul(0.7).add(26))); const birds = new THREE.InstancedMesh(wing, gm, 7); for (let i = 0; i < 7; i++) birds.setMatrixAt(i, M4()); birds.frustumCulled = false; this.group.add(birds);
   }
-  /** Flags, a judges' table and rope for the contest; hidden otherwise. */
-  _contest() {
-    const G = (this.contest = new THREE.Group()), H = new Heap(); G.visible = false; this.group.add(G); const cv = document.createElement('canvas'); cv.width = 256; cv.height = 1024; const c = cv.getContext('2d'); c.fillStyle = '#0f5a5e'; c.fillRect(0, 0, 256, 1024); c.fillStyle = '#d2602a'; c.beginPath(); c.arc(128, 210, 84, 0, 7); c.fill(); c.strokeStyle = '#f1e4cc'; c.lineWidth = 13; for (let i = 0; i < 3; i++) { c.beginPath(); for (let x = 0; x <= 256; x += 8) c.lineTo(x, 300 + i * 34 + Math.sin(x / 26 + i) * 10); c.stroke(); } c.save(); c.translate(128, 660); c.rotate(-PI / 2); c.fillStyle = '#f1e4cc'; c.font = '800 104px "Saira Variable", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('FLATLINE', 0, 4); c.restore(); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
-    const fm = std({ side: THREE.DoubleSide, roughness: 0.8 }), u = uv(), k = u.x; fm.colorNode = texture(t, u).rgb; fm.emissiveNode = texture(t, u).rgb.mul(0.12); const w = sin(time.mul(3.1).sub(k.mul(4)).add(positionWorld.x)).mul(0.13).add(sin(time.mul(5.3).sub(u.y.mul(5)).sub(k.mul(3))).mul(0.05)); fm.positionNode = positionLocal.add(vec3(0, 0, w.mul(k))); const shape = new THREE.PlaneGeometry(0.86, 3.3, 12, 24), P = shape.attributes.position; for (let i = 0; i < P.count; i++) { const y = P.getY(i) / 1.65, x = P.getX(i) + 0.43; P.setX(i, x * (y > 0.55 ? Math.sqrt(Math.max(0.02, 1 - ((y - 0.55) / 0.45) ** 2)) : 1)); }
-    for (const [x, z, ry] of [[-13.6, -11.6, 0], [13.4, -11.6, 0], [-14.6, 11.6, 0.5], [13.6, 11.7, -0.3]]) { const f = new THREE.Mesh(shape, fm); f.position.set(x, 2.35, z); f.rotation.y = ry; f.castShadow = true; G.add(f); H.add('pole', new THREE.CylinderGeometry(0.014, 0.022, 4.1, 8).translate(x, 2.05, z)); H.add('pole', new THREE.CylinderGeometry(0.24, 0.3, 0.07, 20).translate(x, 0.035, z)); }
-    H.box('top', 0, 0.74, -12.0, 3.6, 0.04, 0.75, 0xffffff); H.box('cloth', 0, 0.42, -11.63, 3.6, 0.62, 0.012, 0xffffff); for (const x of [-1.7, 1.7]) for (const z of [-12.3, -11.7]) H.box('pole', x, 0.36, z, 0.035, 0.72, 0.035); for (const x of [-1.15, 0, 1.15]) { H.box('card', x, 0.88, -11.86, 0.3, 0.22, 0.012, 0xffffff); H.box('pole', x + 0.05, 0.45, -12.62, 0.42, 0.04, 0.4); H.box('pole', x + 0.05, 0.72, -12.82, 0.42, 0.5, 0.03); } const cl = std({ roughness: 0.9 }); cl.colorNode = mix(vec3(0.02, 0.12, 0.13), vec3(0.75, 0.68, 0.55), smoothstep(0.022, 0.016, abs(positionWorld.y.sub(0.42).sub(sin(positionWorld.x.mul(7)).mul(0.05))))); H.build({ pole: std({ color: 0x202224, roughness: 0.4, metalness: 0.5 }), top: std({ color: 0xd8cdb8, roughness: 0.6 }), cloth: cl, card: std({ color: 0xece4d4, roughness: 0.7 }) }, G, {});
-  }
   /** Tells the floor where tyres, feet and body are. */
+  follow(p) { this.sky.follow(p); }
   ground(list) { list.forEach(([p, r], i) => this.spots.array[i].set(p.x, p.y, p.z, r)); }
 }
 void uniform; void vertexColor; void floor; void SUN;
