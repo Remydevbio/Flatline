@@ -4,11 +4,11 @@ BMX flatland for the browser: one rider, a bike you build yourself, and three pl
 
 **Play it: https://remydevbio.github.io/Flatline/**
 
-You control the body, not the trick. The left stick is your weight, the right stick swings the bars and the frame, the triggers are your feet, and the four face buttons move you to the next position. 14 one-wheel positions connect through 82 moves, so you build your own line.
+You control the body, not the trick. The left stick is your weight, the right stick swings the bars and the frame, the triggers are your feet, and the four face buttons move you to the next position. 21 one-wheel positions connect through 153 moves, so you build your own line. Bar spins and tailwhips also lead from one trick straight into the next.
 
 - **Session**: ride as you like, no clock.
 - **Contest**: 100 seconds, three judges, seven made-up rivals.
-- **School**: 17 short lessons, from rolling to a full line.
+- **School**: 19 short lessons, from rolling to a full line.
 
 **Places**: a seaside plaza at sunset, an old hangar with a biplane, and a basketball hall. The floor is the same size everywhere, so every trick, lesson and contest works in all of them.
 
@@ -40,7 +40,9 @@ Every push to `main` is tested, built and put on GitHub Pages (`.github/workflow
 | More moves; let go with the right hand | R1 | E | R1 |
 | The four moves shown on the screen | Cross, Circle, Square, Triangle | K, L, J, I | The four round buttons |
 | Throw the bars; press again to catch | L3 | F | Bar button |
-| Whip the frame | R3 | G | Whip button |
+| Whip the frame; press again to catch | R3 | G | Whip button |
+| Spin or whip into the next trick | R1 + L3, R1 + R3 | E + F, E + G | Hold R1, then the bar or whip button |
+| Ride out with a bar spin or a tailwhip | R1 + Triangle | E + I | Hold R1, then the top button |
 | Camera | D-pad | Drag with the mouse, C for distance | |
 | Pause | Options | Esc | Pause button |
 | Full screen | | Corner button (click) | Corner button |

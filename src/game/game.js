@@ -6,6 +6,7 @@ import { Input } from '../input/input.js';
 import { Sound } from '../audio/audio.js';
 import { Cam } from '../render/cam.js';
 import { Fx } from '../render/fx.js';
+import { link } from '../data/tricks.js';
 import { Rider, DT } from '../sim/rider.js';
 import { Bot } from '../sim/bot.js';
 import { judge } from '../sim/judges.js';
@@ -65,7 +66,7 @@ export class Game {
   _say() { const l = this.lesson, s = l.now; if (s) this.hud.say(`${l.def.name}, step ${l.i + 1} of ${l.def.steps.length}`, s.say, l.part); }
   /** Buttons that were pressed since the last frame. */
   _press(i) {
-    const r = this.r; if (!r.stance.diff) r.other = !!i.l1; for (const b of this.input.take()) { if (b === 'start') return this.pause(); if (b === 'cam') { this.cam.zoom = this.cam.zoom > 1.2 ? 0.72 : this.cam.zoom < 0.8 ? 1 : 1.4; continue; } if (b === 'share') { if (r.down <= 0 && this.mode === 'session') { r.reset(0, -7.5, 0); this.world.fresh(); this.cam.cut(); } continue; } if (!['x', 'o', 's', 't', 'l3', 'r3'].includes(b)) continue; const more = i.r1 && b.length === 1; if (more && r.go(b + '1')) { r.r1held = -9; continue; } if (!more) r.go(b); }
+    const r = this.r; if (!r.stance.diff) r.other = !!i.l1; for (const b of this.input.take()) { if (b === 'start') return this.pause(); if (b === 'cam') { this.cam.zoom = this.cam.zoom > 1.2 ? 0.72 : this.cam.zoom < 0.8 ? 1 : 1.4; continue; } if (b === 'share') { if (r.down <= 0 && this.mode === 'session') { r.reset(0, -7.5, 0); this.world.fresh(); this.cam.cut(); } continue; } if (!['x', 'o', 's', 't', 'l3', 'r3'].includes(b)) continue; const at = r.then?.to ?? r.link?.to ?? r.id, more = i.r1 && (b.length === 1 || link(at, b + '1')); if (r.go(more ? b + '1' : b) && more) r.r1held = -9; }
     // flick of the right stick from the pedals: the quick way up on one wheel
     const m = Math.hypot(i.rx, i.ry); if (m < 0.35) this.flick = true; else if (m > 0.8 && this.flick && r.stance.diff === 0 && !r.link && !r.down) { this.flick = false; const up = Math.abs(i.ry) > Math.abs(i.rx); r.go(up ? (i.ry > 0 ? 'x' : 'o') : i.rx < 0 ? 's' : 't'); }
   }
@@ -87,7 +88,7 @@ export class Game {
   /** One sentence of help when it is needed, never twice in a row. */
   _hints(dt) {
     const { r, hud } = this; if (!this.save.set.hints || this.mode !== 'session') { if (this.mode !== 'session' || !this.save.set.hints) { if (hud.tipText && (this.idleT += dt) > 3) { hud.tip(''); this.idleT = 0; } } return; } const T = this.told, once = (k, text, time = 5) => { if ((T[k] ?? 0) >= 2 || this.tipT > 0) return; T[k] = (T[k] ?? 0) + 1; this.tipT = time; hud.tip(text); }; this.tipT = (this.tipT ?? 0) - dt; if (this.tipT <= 0 && hud.tipText) hud.tip('');
-    if (r.down) return; if (!r.stance.diff && r.speed < 0.3 && r.time > 1) once('go', 'Hold [r2] to pedal, steer with [ls].'); else if (r.id === 'ride' && r.speed > 1.6 && !r.link) once('start', 'The four buttons show what you can do now. [x] is the easiest.'); else if (r.id === 'ride' && r.lead && !r.link && T.start >= 2) once('side', 'A trick goes round the way you are turning. Hold [l1] for the other way.'); else if (r.trick && r.speed < r.stance.v[0] * 1.35) once('push', 'You are slowing down. Tap [r2] when the ring closes.'); else if (r.trick && r.wobble > 0.5) once('bal', 'Push [ls] away from the dot to stay up.'); else if (r.trick && r.hold > 3) once('link', 'Move on to the next trick, or press [t] to ride out and keep the points.');
+    if (r.down) return; if (!r.stance.diff && r.speed < 0.3 && r.time > 1) once('go', 'Hold [r2] to pedal, steer with [ls].'); else if (r.id === 'ride' && r.speed > 1.6 && !r.link) once('start', 'The four buttons show what you can do now. [x] is the easiest.'); else if (r.id === 'ride' && r.lead && !r.link && T.start >= 2) once('side', 'A trick goes round the way you are turning. Hold [l1] for the other way.'); else if (r.trick && r.speed < r.stance.v[0] * 1.35) once('push', 'You are slowing down. Tap [r2] when the ring closes.'); else if (r.trick && r.wobble > 0.5) once('bal', 'Push [ls] away from the dot to stay up.'); else if (r.trick && r.hold > 3 && T.link >= 2) once('spin', 'Hold [r1] for more: [l3] or [r3] then spins or whips into the next trick, [t] rides out with one.', 6); else if (r.trick && r.hold > 3) once('link', 'Move on to the next trick, or press [t] to ride out and keep the points.');
   }
   _draw(dt, i) {
     const { r, world, cam } = this, one = !r.down && (r.stance.diff > 0 || !!r.link), v = cam.step(r, world.show(r, dt, this.acc), i, dt || 1 / 60, this.engine.aspect, this.state === 'ride' ? 'play' : 'show'); const side = this.state === 'home' && this.engine.aspect > 1.2; world.frame(r, dt, this.view ?? v, side ? 0.2 : 0, this.state === 'home' && this.engine.aspect < 0.8 ? 0.2 : 0); const w = world.pose.part[r.sup === 'F' ? 'wheelF' : 'wheelR'].p; if (dt) this.fx.step({ x: r.x, z: r.z }, one ? 0.5 + Math.min(0.5, Math.abs(r.w) * 0.12) : r.down ? 0.02 : 0.1, dt); void w; this.sound.frame(r, dt, this.mode === 'show' ? 0.35 : 1);

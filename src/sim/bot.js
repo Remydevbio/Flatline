@@ -12,6 +12,6 @@ export class Bot {
   }
   _pick(all, r, one) {
     if (this.plan) { const n = this.plan[this.done]; if (!n) return all.find((l) => l.to === 'ride') ?? null; const l = all.find((x) => x.name === n || x.btn === n); if (l) this.done++; return l; }
-    if (!one) { this.chain = 0; return all.filter((l) => STANCES[l.to].diff)[Math.floor(this.rand() * all.filter((l) => STANCES[l.to].diff).length)]; } this.chain++; const home = Math.abs(r.x) > 9 || Math.abs(r.z) > 6.5; if (this.chain > 4 + this.rand() * 3 || (home && this.chain > 2)) return all.find((l) => l.to === 'ride'); const more = all.filter((l) => l.to !== 'ride' && l !== this.last); return more[Math.floor(this.rand() * more.length)];
+    if (!one) { this.chain = 0; return all.filter((l) => STANCES[l.to].diff)[Math.floor(this.rand() * all.filter((l) => STANCES[l.to].diff).length)]; } this.chain++; const home = Math.abs(r.x) > 9 || Math.abs(r.z) > 6.5; if (this.chain > 4 + this.rand() * 3 || (home && this.chain > 2)) { const out = all.filter((l) => l.to === 'ride'); return out[Math.floor(this.rand() * out.length)]; } const more = all.filter((l) => l.to !== 'ride' && l !== this.last); return more[Math.floor(this.rand() * more.length)];
   }
 }

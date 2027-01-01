@@ -59,7 +59,7 @@ export class Rider {
   /** Starts the move that belongs to a button. False if there is none from here. */
   go(btn) {
     if (this.down > 0) return false;
-    if (this.link) { const left = this.link.time - this.t; if (this.link.free && btn === this.link.btn && left < 0.3) { if (this.catchT < 0) { this.catchT = left; } return true; } this.queue = { btn, t: 0.35 }; return false; }
+    if (this.link) { const left = this.link.time - this.t; if (this.link.free && btn[0] === this.link.btn[0] && left < 0.3) { if (this.catchT < 0) { this.catchT = left; } return true; } this.queue = { btn, t: 0.35 }; return false; }
     const l = link(this.id, btn); if (!l) return false;
     if (l.to !== 'ride' && l.to !== 'pegs' && STANCES[l.to].diff && abs(this.v) < 0.45) { this.emit('slow'); return false; }
     const A = STANCES[l.from], B = STANCES[l.to], [first, then = null] = partsOf(l); this.then = then; this.mirror = this.sideOf(l); this.l1used = this.other; this.rev = reversal(l, abs(this.v)); this.link = this.rev ? { ...first, time: this.rev.time } : first; this.t = 0; this.catchT = -1; this.stomp = 0; this.clean = 1 - max(abs(this.a), abs(this.b)); this.flip = A.roll !== B.roll || A.sup !== B.sup && A.sup !== 'B' && B.sup !== 'B';

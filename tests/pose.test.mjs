@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { Vector3 } from 'three';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { STANCES, LINKS } from '../src/data/tricks.js';
@@ -16,9 +17,9 @@ for (const mirror of [1, -1]) test(`every position can be held (${mirror > 0 ? '
 });
 test('a foot on the tyre moves with the wheel, never against it', () => {
   const bad = []; let n = 0; const feet = (id) => STANCES[id].feet.findIndex((f) => f === 'TF' || f === 'TR'); const along = (r, p, i) => { const w = p.part[r.sup === 'F' ? 'wheelF' : 'wheelR'].p, f = p.want[`foot${'LR'[i]}`].p; return (f.x - w.x) * Math.sin(r.way) + (f.z - w.z) * Math.cos(r.way); };
-  for (const l of LINKS) { if (STANCES[l.from].roll === STANCES[l.to].roll) continue; const r = set(l.from), p = new Pose(); for (let i = 0; i < 30; i++) p.update(r, 1 / 60); r.go(l.btn); const i = Math.max(feet(l.from), feet(l.to)), at = i < 0 ? 1 : i; let old = null, with_ = 0, against = 0, off = 0; while (r.link) { r.a = r.b = r.ad = r.bd = 0; r.step({}, 1 / 120); r.step({}, 1 / 120); p.update(r, 1 / 60); const R = r.rev; if (!R || !R.pushing || R.d > 0.16) { old = null; continue; } const x = along(r, p, at), w = p.part[r.sup === 'F' ? 'wheelF' : 'wheelR'].p; if (Math.abs(p.want[`foot${'LR'[at]}`].p.distanceTo(w) - 0.254) > 0.03) off++; if (old !== null && Math.abs(x - old) > 2e-4) { if ((x - old) * R.to > 0) with_++; else against++; } old = x; }
+  for (const l of LINKS) { if (STANCES[l.from].roll === STANCES[l.to].roll) continue; const r = set(l.from), p = new Pose(); for (let i = 0; i < 30; i++) p.update(r, 1 / 60); r.go(l.btn); const i = Math.max(feet(l.from), feet(l.to)), at = i < 0 ? 1 : i; let old = null, with_ = 0, against = 0, off = 0; while (r.link) { r.a = r.b = r.ad = r.bd = 0; r.step({}, 1 / 120); r.step({}, 1 / 120); p.update(r, 1 / 60); const R = r.rev; if (!R || !R.pushing || R.d > 0.16) { old = null; continue; } const x = along(r, p, at), w = p.part[r.sup === 'F' ? 'wheelF' : 'wheelR'].p; const sole = [[0, 0], [0.04, 0], [0.08, 0.012]].map(([z, y]) => { const f = p.want[`foot${'LR'[at]}`]; return new Vector3(0, y, z).applyQuaternion(f.q).add(f.p).distanceTo(w); }); if (Math.min(...sole) < 0.236 || Math.min(...sole) > 0.274) off++; /* some part of the sole is on the rubber (24.6 cm from the axle), and no part in it */ if (old !== null && Math.abs(x - old) > 2e-4) { if ((x - old) * R.to > 0) with_++; else against++; } old = x; }
     n++; if (against > 1 || with_ < 4) bad.push(`${l.from}>${l.to}: ${with_} pictures with the wheel, ${against} against`); if (off > 1) bad.push(`${l.from}>${l.to}: foot off the tyre in ${off} pictures of the push`); }
-  assert.deepEqual(bad, []); assert.equal(n, 19);
+  assert.deepEqual(bad, []); assert.equal(n, 33);
 });
 test('no limb jumps during any move', () => {
   const bad = []; for (const L of LINKS) { const r = set(L.from, { assist: 1 }); const p = new Pose(); for (let i = 0; i < 30; i++) p.update(r, 1 / 60); assert.ok(r.go(L.btn), `${L.from} ${L.btn}`); let old = null, worst = [0, '']; const n = Math.ceil(L.time * 60) + 12; r.seed = 3; for (let i = 0; i < n; i++) { r.step({}, 1 / 120); r.step({}, 1 / 120); if (r.down) break; p.update(r, 1 / 60); finite(p); const now = Object.fromEntries(['hips', 'chest', 'head', 'handL', 'handR', 'footL', 'footR', 'shinL', 'shinR', 'foreL', 'foreR'].map((k) => [k, p.bone[k].p.clone()])); now.wheelF = p.part.wheelF.p.clone(); now.wheelR = p.part.wheelR.p.clone(); if (old) for (const k in now) { const d = now[k].distanceTo(old[k]) * 60; if (d > worst[0]) worst = [d, `${k} at ${(i / n).toFixed(2)}`]; } old = now; } if (worst[0] > 14) bad.push(`${L.from}>${L.to} ${L.btn}: ${worst[1]} moves at ${worst[0].toFixed(1)} m/s`); }
@@ -26,7 +27,8 @@ test('no limb jumps during any move', () => {
 });
 
 test('the rider stands like a real one: tall on the peg, arms long, weight over the wheel', () => {
-  const bad = []; for (const [id, S] of Object.entries(STANCES)) { if (!S.diff) continue; const r = set(id), p = new Pose(); let knee = 0, n = 0; for (let i = 0; i < 240; i++) { p.update(r, 1 / 60); if (i < 30) continue; n++; knee += p[`knee${/^[FR]/.test(S.feet[0]) ? 'L' : 'R'}`]; } if (knee / n > 45) bad.push(`${id}: standing knee bent ${Math.round(knee / n)} degrees`); }
+  const BENT = { hang10: [30, 60], nose: [50, 95], manual: [60, 95] }; // measured in clips: both feet stand on the front pegs or on the pedals, and the knees are bent
+  const bad = []; for (const [id, S] of Object.entries(STANCES)) { if (!S.diff) continue; const r = set(id), p = new Pose(); let knee = 0, n = 0; for (let i = 0; i < 240; i++) { p.update(r, 1 / 60); if (i < 30) continue; n++; knee += p[`knee${/^[FR]/.test(S.feet[0]) ? 'L' : 'R'}`]; } const [least, most] = BENT[id] ?? [0, 45]; if (knee / n > most || knee / n < least) bad.push(`${id}: standing knee bent ${Math.round(knee / n)} degrees`); }
   assert.deepEqual(bad, []);
 });
 
