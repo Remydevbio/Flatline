@@ -28,14 +28,14 @@ Both feet on the pedals.
 | Circle | Peg Wheelie | Peg Wheelie | 0.95 |
 | Square | Steamroller | Steamroller | 1.24 |
 | Triangle | Rear pegs | Rear pegs | 0.7 |
-| R1 + Cross | Karl Cruiser | Karl Cruiser | 1.45 |
 | R1 + Circle | Megaspin | Megaspin | 1.15 |
 | R1 + Square | Backward Steamroller | Backward Steamroller | 1.47 |
 | L3 | Bar Spin | Ride | 0.62 |
 | R3 | Tailwhip | Ride | 0.77 |
-| R1 + Triangle | Front Peg Wheelie | Front Peg Wheelie | 1.47 |
 | R1 + L3 | Bar Spin to Peg Wheelie | Peg Wheelie | 1.05 |
 | R1 + R3 | Tailwhip to Hang Five | Hang Five | 1.61 |
+| R1 + Cross | Squeaker | Squeaker | 1.28 |
+| R1 + Triangle | Frontyard | Frontyard | 1.09 |
 
 ### Rear pegs
 
@@ -67,11 +67,11 @@ One foot on a front peg, the other swings free behind for balance, back wheel up
 | Circle | Cliffhanger | Cliffhanger | 0.9 |
 | Triangle | Ride out | Ride | 0.7 |
 | R3 | Whiplash | Hang Five | 1.01 |
-| R1 + Cross | Karl Cruiser | Karl Cruiser | 0.84 |
 | R1 + Circle | Switch to rear | Peg Wheelie | 0.81 |
 | R1 + Square | Hang Ten | Hang Ten | 0.72 |
 | R1 + Triangle | Tailwhip Out | Ride | 1.14 |
 | R1 + R3 | Whiplash to Steamroller | Steamroller | 1.88 |
+| R1 + Cross | Squeaker | Squeaker | 0.89 |
 
 ### Steamroller (4/10)
 
@@ -80,12 +80,11 @@ The frame is swung round to the front, so the order is rider, bars, saddle, back
 | Button | Move | Ends in | Seconds |
 |---|---|---|---|
 | Cross | Half Lash Back | Hang Five | 0.86 |
-| Circle | Bar Hop | Elephant Glide | 0.95 |
+| Circle | Bar Hop | Elephant Glide | 0.85 |
 | Square | Hitchhiker | Hitchhiker | 1.22 |
 | Triangle | Ride out | Ride | 0.77 |
 | R1 + Square | Backward Steamroller | Backward Steamroller | 1.21 |
 | R3 | Whiplash | Steamroller | 1.42 |
-| R1 + Cross | Front Peg Wheelie | Front Peg Wheelie | 1.21 |
 | R1 + Triangle | Tailwhip Out | Ride | 1.97 |
 | R1 + R3 | Whiplash to Hang Five | Hang Five | 1.6 |
 
@@ -97,11 +96,11 @@ The Steamroller position, legs behind the bars and frame in front, but rolling t
 |---|---|---|---|
 | Cross | Karl Cruiser | Karl Cruiser | 1.05 |
 | Circle | McCircle | McCircle | 1.13 |
-| Triangle | Ride out | Ride | 1.25 |
+| Triangle | Ride out | Ride | 1.28 |
 | R1 + Square | Steamroller | Steamroller | 1.2 |
 | R3 | Whiplash | Backward Steamroller | 1.05 |
-| Square | Front Peg Wheelie | Front Peg Wheelie | 0.85 |
 | R1 + R3 | Whiplash to McCircle | McCircle | 1.55 |
+| Square | Half Lash Back | Backward Hang Five | 1.08 |
 
 ### Hitchhiker (7/10)
 
@@ -120,7 +119,7 @@ The rider stands between the bars and the saddle, with the frame pointing forwar
 
 | Button | Move | Ends in | Seconds |
 |---|---|---|---|
-| Cross | Bar Hop | Steamroller | 0.81 |
+| Cross | Bar Hop | Steamroller | 0.73 |
 | Triangle | Ride out | Ride | 0.95 |
 | R3 | Whiplash | Elephant Glide | 1.25 |
 
@@ -147,7 +146,6 @@ A tight backward spin on the front wheel. The rider stands behind the bars with 
 | Square | Backward Steamroller | Backward Steamroller | 1.05 |
 | Triangle | Ride out | Ride | 0.96 |
 | R3 | Whiplash | McCircle | 1.08 |
-| Circle | Front Peg Wheelie | Front Peg Wheelie | 1 |
 | R1 + R3 | Whiplash to Karl Cruiser | Karl Cruiser | 1.35 |
 
 ### Cliffhanger (8/10)
@@ -173,6 +171,7 @@ Like the Hang Five, but with both feet on the front pegs: knees a little bent, h
 | Triangle | Ride out | Ride | 0.95 |
 | R3 | Whiplash | Hang Ten | 1.35 |
 | R1 + Triangle | Tailwhip Out | Ride | 1.35 |
+| R1 + Square | Frontyard | Frontyard | 1.03 |
 
 ### Nose Wheelie (3/10)
 
@@ -185,7 +184,7 @@ Both feet stay on the level pedals. The rider comes up over the bars with long l
 | Square | Hang Ten | Hang Ten | 0.85 |
 | Triangle | Ride out | Ride | 0.7 |
 | R3 | Tailwhip | Nose Wheelie | 0.9 |
-| R1 + Triangle | Tailwhip Out | Ride | 0.85 |
+| R1 + Triangle | Tailwhip Out | Ride | 0.77 |
 | R1 + R3 | Tailwhip to Hang Five | Hang Five | 1.61 |
 
 ### Backward Hang Five (5/10)
@@ -196,23 +195,36 @@ The Hang Five, rolling backward: one foot on a front peg, the other leg stretche
 |---|---|---|---|
 | Cross | Karl Cruiser | Karl Cruiser | 0.92 |
 | Circle | Hang Five | Hang Five | 1.26 |
-| Square | Half Lash | Front Peg Wheelie | 0.83 |
 | Triangle | Ride out | Ride | 1.33 |
 | R3 | Whiplash | Backward Hang Five | 1.11 |
-| R1 + R3 | Whiplash to Front Peg Wheelie | Front Peg Wheelie | 1.71 |
+| Square | Squeaker | Squeaker | 0.94 |
+| R1 + R3 | Whiplash to Squeaker | Squeaker | 1.61 |
+| R1 + Square | Half Lash | Backward Steamroller | 1 |
 
-### Front Peg Wheelie (4/10)
+### Squeaker (4/10)
 
-A wheelie on the front peg, also called Fork Wheelie. The rider stands on a front peg with the face to the saddle and both hands on the bars. The bars are turned right round, the back wheel floats just above the floor, the free leg swings behind, and the bike rolls towards the back of the rider.
+The Hang Five that rolls backward with a foot on the tyre: one foot on a front peg, the other scuffs the front tyre behind the fork, towards the floor, so the wheel turns back. Both hands on the bars, back wheel high.
 
 | Button | Move | Ends in | Seconds |
 |---|---|---|---|
-| Cross | Backward Steamroller | Backward Steamroller | 0.85 |
-| Circle | McCircle | McCircle | 0.95 |
-| Square | Half Lash Back | Backward Hang Five | 1.15 |
-| Triangle | Ride out | Ride | 1.53 |
-| R3 | Whiplash | Front Peg Wheelie | 1.31 |
-| R1 + R3 | Whiplash to Backward Hang Five | Backward Hang Five | 1.5 |
+| Cross | Karl Cruiser | Karl Cruiser | 0.84 |
+| Circle | McCircle | McCircle | 0.73 |
+| Square | Backward Hang Five | Backward Hang Five | 0.85 |
+| R1 + Cross | Hang Five | Hang Five | 1.23 |
+| Triangle | Ride out | Ride | 1.38 |
+| R3 | Whiplash | Squeaker | 1.45 |
+| R1 + R3 | Whiplash to Backward Hang Five | Backward Hang Five | 1.55 |
+
+### Frontyard (5/10)
+
+One leg goes over the bars, so that they are between the legs. One foot stands on a front peg, the other scuffs the tyre in front of the fork and keeps the bike rolling forward. One hand holds the bars, the other waves, and the back wheel floats low.
+
+| Button | Move | Ends in | Seconds |
+|---|---|---|---|
+| Cross | Hang Five | Hang Five | 0.85 |
+| Circle | Cliffhanger | Cliffhanger | 1.3 |
+| Square | Hang Ten | Hang Ten | 0.93 |
+| Triangle | Ride out | Ride | 1.06 |
 
 ## Back wheel tricks
 
@@ -268,7 +280,7 @@ Standing beside the back wheel, facing out, one hand on the bars.
 |---|---|---|---|
 | Cross | Megaspin | Megaspin | 1.14 |
 | Circle | Dump Truck | Dump Truck | 1.73 |
-| Triangle | Ride out | Ride | 1.16 |
+| Triangle | Ride out | Ride | 1.08 |
 | L3 | Bar Spin | Lardyard | 0.65 |
 | Square | Cross Foot Peg Wheelie | Cross Foot Peg Wheelie | 1.42 |
 | R1 + L3 | Bar Spin to Megaspin | Megaspin | 1.22 |

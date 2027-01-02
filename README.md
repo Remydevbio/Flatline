@@ -4,11 +4,12 @@ BMX flatland for the browser: one rider, a bike you build yourself, and three pl
 
 **Play it: https://remydevbio.github.io/Flatline/**
 
-You control the body, not the trick. The left stick is your weight, the right stick swings the bars and the frame, the triggers are your feet, and the four face buttons move you to the next position. 21 one-wheel positions connect through 153 moves, so you build your own line. Bar spins and tailwhips also lead from one trick straight into the next.
+You control the body, not the trick. The left stick is your weight, the right stick swings the bars and the frame, the triggers are your feet, and the four face buttons move you to the next position. 22 one-wheel positions connect through 158 moves, so you build your own line. Bar spins and tailwhips also lead from one trick straight into the next.
 
 - **Session**: ride as you like, no clock.
 - **Contest**: 100 seconds, three judges, seven made-up rivals.
-- **School**: 19 short lessons, from rolling to a full line.
+- **School**: 20 short lessons, from rolling to a full line.
+- **Tricks**: the list shows for every trick which buttons lead there from the pedals. "Try it" starts a practice that always tells you the next button, wherever you are.
 
 **Places**: a seaside plaza at sunset, an old hangar with a biplane, and a basketball hall. The floor is the same size everywhere, so every trick, lesson and contest works in all of them.
 

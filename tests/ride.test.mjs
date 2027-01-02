@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { STANCES, LINKS, linksFrom, link, partsOf } from '../src/data/tricks.js';
+import { STANCES, LINKS, linksFrom, link, partsOf, wayTo } from '../src/data/tricks.js';
 import { Rider, DT, FLOOR, reversal } from '../src/sim/rider.js';
 import { Bot } from '../src/sim/bot.js';
 import { judge, FIELD } from '../src/sim/judges.js';
-import { LESSONS } from '../src/data/school.js';
+import { LESSONS, practice } from '../src/data/school.js';
 import { Lesson } from '../src/sim/school.js';
 
 const put = (id, o = {}) => { const r = new Rider(o); r.id = id; r.sup = STANCES[id].sup === 'F' ? 'F' : 'R'; r.speed = STANCES[id].v[1]; r.combo = { points: 0, count: 0, names: [], uses: {}, mult: 1, t: 0, clean: 0 }; return r; };
@@ -19,7 +19,7 @@ test('a bike that comes out the other way first slows down, stands, and is then 
   const bad = []; let n = 0; for (const l of LINKS) for (const fast of [0, 1, 2]) { const r = put(l.from, { assist: 1 }), A = STANCES[l.from], B = STANCES[l.to], flips = A.roll !== B.roll; r.speed = Math.max(0.9, A.v[fast]); r.v = r.speed * A.roll; const v0 = r.speed; assert.ok(r.go(l.btn)); assert.equal(!!r.rev, flips); const L = r.link, R = r.rev, at = `${l.from}>${l.to} at ${v0} m/s`; let was = r.v, wasA = 0, hard = 0, jerk = 0, stood = 0, wrong = 0, gone = 0; if (flips) n++;
     while (r.link === L) { r.a = r.b = r.ad = r.bd = 0; const u = r.t / L.time; r.step({}); const acc = (r.v - was) / DT; hard = Math.max(hard, Math.abs(acc)); if (u > 0.01) jerk = Math.max(jerk, Math.abs(acc - wasA)); if (flips) { if (Math.abs(r.v) < 0.03) stood += DT; if (u < R.stop && r.v * A.roll < -1e-6) wrong++; if (u > R.go && r.v * B.roll < -1e-6) wrong++; if (u < R.go && r.v * B.roll > 1e-6) gone++; } was = r.v; wasA = acc; }
     if (r.v * B.roll < -1e-6) bad.push(`${at}: ends in the wrong direction`); if (hard > 7.6) bad.push(`${at}: changes speed by ${hard.toFixed(1)} m/s per second`); if (flips) { if (stood < 0.05) bad.push(`${at}: does not stand (${stood.toFixed(2)} s)`); if (wrong || gone) bad.push(`${at}: rolls back before the push`); if (jerk > 1.5) bad.push(`${at}: jolt of ${jerk.toFixed(1)}`); if (r.speed < 0.6 || r.speed > B.v[2]) bad.push(`${at}: leaves at ${r.speed.toFixed(2)} m/s`); } }
-  assert.deepEqual(bad, []); assert.equal(n, 99); assert.equal(reversal(LINKS.find((l) => l.from === 'ride' && l.to === 'hang5'), 2), null);
+  assert.deepEqual(bad, []); assert.equal(n, 96); assert.equal(reversal(LINKS.find((l) => l.from === 'ride' && l.to === 'hang5'), 2), null);
 });
 test('bar spins and whips lead into other tricks and out of them, and only where they are possible', () => {
   const mixed = LINKS.filter((l) => l.free && l.from !== l.to); assert.ok(mixed.length >= 20, `${mixed.length} moves`); const fork = (id) => STANCES[id].sup === 'F' || STANCES[id].feet.some((f) => /^(FL|FR|TF)$/.test(f));
@@ -51,6 +51,11 @@ test('every lesson can be finished', () => {
       const to = (goal) => { if (r.link || r.speed < 1.2) return; const L1 = linksFrom(r.id), l = L1.find((x) => x.to === goal && x.to !== x.from) ?? (r.id === 'ride' ? L1.find((x) => STANCES[x.to].diff && linksFrom(x.to).some((y) => y.to === goal)) : L1.find((x) => linksFrom(x.to).some((y) => y.to === goal) && x.to !== r.id) ?? L1.find((x) => x.to === 'ride')); if (l) r.go(l.btn); };
       if (s.do === 'stop') { i.r2 = 0; i.l2 = 1; } else if (s.do === 'turn') { i.lx = -0.8; i.r2 = 0.6; } else if (s.do === 'enter' || s.do === 'hold') { if (s.way && r.id === 'ride') { i.lx = -s.way * 0.6; i.r2 = 0.5; } if (s.other && r.id === 'ride') { i.l1 = true; i.lx = 0; } if (r.id !== s.id && !(r.id === 'ride' && ((s.way && r.lead !== s.way) || (s.other && (!r.other || r.lead))))) to(s.id); } else if (s.do === 'link') { const l = linksFrom(r.id).find((x) => x.name === s.name); if (l && !r.link && r.speed > 1) r.go(l.btn); else if (!l) to(LINKS.find((x) => x.name === s.name).from); } else if (s.do === 'catch') { if (r.link && r.link.time - r.t < 0.1 && !second) { r.go('l3'); second = 1; } else if (!r.link) { second = 0; if (linksFrom(r.id).some((x) => x.btn === 'l3')) r.go('l3'); } } else if (s.do === 'beat') i.r2 = t % 0.62 < 0.1 ? 1 : 0; else if (s.do === 'fast') i.l2 = 1; else if (s.do === 'free') i.l1 = true; else if (s.do === 'out') { const n = Object.keys(r.combo?.uses ?? {}).length; if (!r.link && r.stance.diff && n >= s.n) r.go('t'); else if (!r.link && r.speed > 1.2) { const more = linksFrom(r.id).find((x) => STANCES[x.to].diff && !(r.combo?.uses ?? {})[x.name] && x.to !== r.id); if (more) r.go(more.btn); } }
       r.step(i, DT); le.step(r, DT); for (const e of r.events.splice(0)) le.event(e); } if (!le.done) bad.push(`${def.id} stuck at step ${le.i + 1} (${le.now.do})`); } assert.deepEqual(bad, []);
+});
+test('the list of tricks knows a way to every position, and the practice leads there from anywhere', () => {
+  const ids = Object.keys(STANCES).filter((k) => !STANCES[k].hidden), bad = []; for (const id of ids) { const way = wayTo(id); assert.equal(way.length > 0, id !== 'ride', id); let at = 'ride'; for (const l of way) { assert.equal(l.from, at); assert.ok(!/^[lr]3/.test(l.btn), 'no stick clicks'); at = l.to; } assert.equal(at, id); assert.ok(way.length <= 3, `${id}: ${way.length} buttons`); }
+  for (const id of ids.filter((k) => STANCES[k].diff)) for (const from of ['ride', ids[(ids.indexOf(id) * 7 + 3) % ids.length]]) { const def = practice(id), le = new Lesson(def), r = put(from, { assist: 1, seed: 3 }), b = new Bot({ skill: 0.9, hold: 1e9 }); b.wait = 1e9; r.speed = Math.max(2, STANCES[from].v[1]); r.v = r.speed * STANCES[from].roll; let t = 0; const said = new Set(); // presses exactly what the text says
+    while (!le.done && t < 40) { t += DT; const say = le.say(r), m = /^(Hold \[r1\] and p|P)ress \[(\w)\]/.exec(say); said.add(say); if (le.i !== 1 && m && !r.link && r.speed > 1.2) r.go(m[1] === 'P' ? m[2] : `${m[2]}1`); r.step(b.step(r, DT), DT); le.step(r, DT); for (const e of r.events.splice(0)) le.event(e); } if (!le.done) bad.push(`${from} to ${id}: stuck at step ${le.i + 1} in ${r.id} (${[...said].at(-1)})`); } assert.deepEqual(bad, []);
 });
 test('a trick goes round the way the bike is turning, and L1 takes the other side', () => {
   const start = (o, inp, btn) => { const r = new Rider({ assist: 1, ...o }); r.speed = r.v = 2.4; for (let i = 0; i < 60; i++) r.step({ r2: 0.5, ...inp }); assert.ok(r.go(btn)); return r; }, turn = (r) => Math.sign(STANCES[r.link.to].turn * r.mirror);
