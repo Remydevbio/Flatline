@@ -34,8 +34,10 @@ Both feet on the pedals.
 | R3 | Tailwhip | Ride | 0.77 |
 | R1 + L3 | Bar Spin to Peg Wheelie | Peg Wheelie | 1.05 |
 | R1 + R3 | Tailwhip to Hang Five | Hang Five | 1.61 |
-| R1 + Cross | Squeaker | Squeaker | 1.28 |
+| R1 + Cross | Squeaker | Squeaker | 1.49 |
 | R1 + Triangle | Frontyard | Frontyard | 1.09 |
+| Left stick down twice | Wheelie | Wheelie | 0.7 |
+| Left stick up twice | Nose Wheelie | Nose Wheelie | 0.95 |
 
 ### Rear pegs
 
@@ -44,6 +46,7 @@ Both feet on the rear pegs, both wheels down.
 | Button | Move | Ends in | Seconds |
 |---|---|---|---|
 | Circle | Peg Wheelie | Peg Wheelie | 0.75 |
+| R3 | Boomerang | Rear pegs | 1.27 |
 | Cross | Megaspin | Megaspin | 0.95 |
 | Square | Lardyard | Lardyard | 1.32 |
 | Triangle | Back to pedals | Ride | 0.63 |
@@ -87,6 +90,8 @@ The frame is swung round to the front, so the order is rider, bars, saddle, back
 | R3 | Whiplash | Steamroller | 1.42 |
 | R1 + Triangle | Tailwhip Out | Ride | 1.97 |
 | R1 + R3 | Whiplash to Hang Five | Hang Five | 1.6 |
+| R1 + Cross | Funky Chicken | Funky Chicken | 0.85 |
+| R1 + Circle | Crackpacker | Crackpacker | 0.95 |
 
 ### Backward Steamroller (6/10)
 
@@ -122,6 +127,8 @@ The rider stands between the bars and the saddle, with the frame pointing forwar
 | Cross | Bar Hop | Steamroller | 0.73 |
 | Triangle | Ride out | Ride | 0.95 |
 | R3 | Whiplash | Elephant Glide | 1.25 |
+| Square | Funky Chicken | Funky Chicken | 0.7 |
+| Circle | Crackpacker | Crackpacker | 0.72 |
 
 ### Karl Cruiser (5/10)
 
@@ -193,12 +200,12 @@ The Hang Five, rolling backward: one foot on a front peg, the other leg stretche
 
 | Button | Move | Ends in | Seconds |
 |---|---|---|---|
-| Cross | Karl Cruiser | Karl Cruiser | 0.92 |
+| Cross | Karl Cruiser | Karl Cruiser | 0.83 |
 | Circle | Hang Five | Hang Five | 1.26 |
 | Triangle | Ride out | Ride | 1.33 |
 | R3 | Whiplash | Backward Hang Five | 1.11 |
-| Square | Squeaker | Squeaker | 0.94 |
-| R1 + R3 | Whiplash to Squeaker | Squeaker | 1.61 |
+| Square | Squeaker | Squeaker | 0.78 |
+| R1 + R3 | Whiplash to Squeaker | Squeaker | 1.86 |
 | R1 + Square | Half Lash | Backward Steamroller | 1 |
 
 ### Squeaker (4/10)
@@ -212,7 +219,7 @@ The Hang Five that rolls backward with a foot on the tyre: one foot on a front p
 | Square | Backward Hang Five | Backward Hang Five | 0.85 |
 | R1 + Cross | Hang Five | Hang Five | 1.23 |
 | Triangle | Ride out | Ride | 1.38 |
-| R3 | Whiplash | Squeaker | 1.45 |
+| R3 | Pinky Squeak | Squeaker | 1.45 |
 | R1 + R3 | Whiplash to Backward Hang Five | Backward Hang Five | 1.55 |
 
 ### Frontyard (5/10)
@@ -225,6 +232,37 @@ One leg goes over the bars, so that they are between the legs. One foot stands o
 | Circle | Cliffhanger | Cliffhanger | 1.3 |
 | Square | Hang Ten | Hang Ten | 0.93 |
 | Triangle | Ride out | Ride | 1.06 |
+
+### Funky Chicken (5/10)
+
+The rider stands between the bars and the saddle and looks at the back wheel: the bars are behind, the frame points forward. One foot stands on a front peg, the other scuffs the front tyre along, one hand rests on the saddle.
+
+| Button | Move | Ends in | Seconds |
+|---|---|---|---|
+| Cross | Steamroller | Steamroller | 0.91 |
+| Circle | Elephant Glide | Elephant Glide | 0.63 |
+| Square | Crackpacker | Crackpacker | 0.75 |
+| Triangle | Ride out | Ride | 0.84 |
+
+### Crackpacker (7/10)
+
+Like the Funky Chicken, but with both feet on the front pegs: bars behind, frame in front, one hand on the saddle. It is the way to the Backpacker.
+
+| Button | Move | Ends in | Seconds |
+|---|---|---|---|
+| Cross | Steamroller | Steamroller | 0.85 |
+| Circle | Backpacker | Backpacker | 1.31 |
+| Square | Funky Chicken | Funky Chicken | 0.76 |
+| Triangle | Ride out | Ride | 0.9 |
+
+### Backpacker (8/10)
+
+The bike stands upright behind the rider, like a backpack: both feet on the front pegs, the bars just above the floor, the back wheel at the back. One hand holds the tyre behind.
+
+| Button | Move | Ends in | Seconds |
+|---|---|---|---|
+| Triangle | Ride out | Ride | 1.95 |
+| Cross | Crackpacker | Crackpacker | 1.05 |
 
 ## Back wheel tricks
 
@@ -260,6 +298,7 @@ A fast spin on the back wheel, both feet on one side.
 | R1 + Circle | Backward Peg Wheelie | Backward Peg Wheelie | 0.83 |
 | R1 + Triangle | Bar Spin Out | Ride | 1 |
 | R1 + L3 | Bar Spin to Peg Wheelie | Peg Wheelie | 0.95 |
+| R1 + Cross | Backyard | Backyard | 1.15 |
 
 ### Time Machine (8/10)
 
@@ -284,6 +323,7 @@ Standing beside the back wheel, facing out, one hand on the bars.
 | L3 | Bar Spin | Lardyard | 0.65 |
 | Square | Cross Foot Peg Wheelie | Cross Foot Peg Wheelie | 1.42 |
 | R1 + L3 | Bar Spin to Megaspin | Megaspin | 1.22 |
+| R1 + Cross | Backyard | Backyard | 1.26 |
 
 ### Death Truck (7/10)
 
@@ -308,6 +348,28 @@ Standing on the rear pegs with the bike behind, one hand on the front wheel, rol
 | Square | Death Truck | Death Truck | 2.23 |
 | Triangle | Ride out | Ride | 1.73 |
 
+### Wheelie (2/10)
+
+The pedalled wheelie: the rider stays low, just over the back of the saddle, arms long, and keeps the front wheel up by pedalling. Without pedalling it turns into the Manual.
+
+| Button | Move | Ends in | Seconds |
+|---|---|---|---|
+| Triangle | Ride out | Ride | 0.6 |
+| Square | Manual | Manual | 0.6 |
+| Circle | Peg Wheelie | Peg Wheelie | 0.9 |
+| Cross | Nose Wheelie | Nose Wheelie | 1 |
+
+### Backyard (5/10)
+
+The Lardyard turned away from the bike: one foot on a back peg, the other scuffs the back tyre, one hand behind the back holds the bars, the other waves, and the front wheel floats.
+
+| Button | Move | Ends in | Seconds |
+|---|---|---|---|
+| Cross | Megaspin | Megaspin | 1.03 |
+| Circle | Lardyard | Lardyard | 0.9 |
+| Square | Backward Peg Wheelie | Backward Peg Wheelie | 1.02 |
+| Triangle | Ride out | Ride | 2.13 |
+
 ### Manual (2/10)
 
 A wheelie without pedalling and without pegs: both feet on the level pedals, hips far back behind the saddle, arms long, the front wheel a little up.
@@ -320,6 +382,7 @@ A wheelie without pedalling and without pegs: both feet on the level pedals, hip
 | L3 | Bar Spin | Manual | 0.62 |
 | R1 + Triangle | Bar Spin Out | Ride | 0.7 |
 | R1 + L3 | Bar Spin to Peg Wheelie | Peg Wheelie | 1.05 |
+| Square | Wheelie | Wheelie | 0.6 |
 
 ### Cross Foot Peg Wheelie (4/10)
 
@@ -347,3 +410,4 @@ The Peg Wheelie, rolling backward nearly straight: one foot on a rear peg, the o
 | L3 | Bar Spin | Backward Peg Wheelie | 0.8 |
 | R1 + Triangle | Bar Spin Out | Ride | 1.48 |
 | R1 + L3 | Bar Spin to Megaspin | Megaspin | 0.9 |
+| R1 + Cross | Backyard | Backyard | 1.15 |

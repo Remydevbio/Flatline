@@ -26,6 +26,7 @@ export const FALLS = {
   cross: { front: { turn: 79, out: 1.04, hop: 0.66, push: 1.1, spin: 1.36, lift: 0.03 }, foot: [-0.07, 0, -0.33, 0.15, 0.89, -0.02] },
   backh5: { front: { turn: -32, out: 0.71, hop: 0.3, push: 1.4, flip: 1 }, back: { turn: -7, out: 1.65, hop: 1.02, push: 0, spin: 1.6, lift: 0.06, flip: 1 }, side: { turn: -15, out: 0.39, hop: 0.57, push: 3.8, spin: 0.3, lift: 0.27, flip: 1 } },
   manual: { front: { turn: 2, out: 0.96, hop: 0.89, spin: 0.61, flip: 1 }, side: { turn: 37, out: 0.93, hop: 0.1, push: 3.8, spin: 0.3, lift: 0.01, flip: 1 }, foot: [0.2, 0, -0.77, 0.17, 1, -0.01] },
+  sit: { front: { turn: 2, out: 0.96, hop: 0.89, spin: 0.61, flip: 1 }, side: { turn: 37, out: 0.93, hop: 0.1, push: 3.8, spin: 0.3, lift: 0.01, flip: 1 }, foot: [0.2, 0, -0.77, 0.17, 1, -0.01] },
   circle: { front: { turn: -36, out: 1.1, hop: 0.86, push: 0.7, spin: 0.77 }, back: { turn: -44, out: 0.73, hop: 0.14, push: 1.7, spin: 0.83 } },
   fyard: { foot: [0.58, 0.48, -0.5, 0.23, 0.87, 0.09] },
   squeak: { front: { turn: -45, out: 1.15, hop: 0.51, push: 1.3, spin: 0.99, flip: 1 }, back: { turn: -44, out: 1.42, hop: 0.36, push: 2, spin: 0.52 } },

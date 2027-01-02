@@ -6,7 +6,7 @@ export class Lesson {
   /** 0 to 1 within the current step. */
   get part() { const s = this.now; return !s ? 1 : s.n ? Math.min(1, this.v / s.n) : 0; }
   /** What the player should do now. In a practice it depends on where the rider is. */
-  say(r) { const s = this.now; return !s ? '' : s.do === 'reach' ? nextTo(s.id, r.then?.to ?? r.link?.to ?? r.id) || 'Nearly there.' : s.say; }
+  say(r) { const s = this.now, at = r.then?.to ?? r.link?.to ?? r.id, lost = s?.do === 'out' && this.def.trick && at === 'ride' && !r.combo; return !s ? '' : s.do === 'reach' || lost ? nextTo(this.def.trick, at) || 'Nearly there.' : s.say; }
   _next() { this.i++; this.v = 0; this.h = null; if (this.i >= this.def.steps.length) this.done = true; return true; }
   /** True when a step was finished. */
   step(r, dt) {
